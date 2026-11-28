@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if cpf else 'Novo' }} funcionário{% endblock %}
+{% block conteudo %}
+<a href="{{ url_for('gerente.funcionarios') }}" class="fraco">← Funcionários</a>
+<h1>{{ dados.nome if cpf else 'Novo funcionário' }}</h1>
+<p class="sub">Cargo Piloto pode atuar como piloto ou copiloto; Copiloto, como copiloto; Comissário, como comissário (RN06).</p>
+<form method="post" class="cartao" style="max-width:720px">{{ csrf() }}
+  <div class="grade grade-2">
+    <div class="campo"><label for="cpf">CPF</label>
+      <input id="cpf" name="cpf" required inputmode="numeric" value="{{ dados.cpf or '' }}" {{ 'readonly' if cpf }}></div>
+    <div class="campo"><label for="nome">Nome</label>
+      <input id="nome" name="nome" required maxlength="120" value="{{ dados.nome or '' }}"></div>
+    <div class="campo"><label for="cargo">Cargo</label>
+      <select id="cargo" name="cargo" required>
+        <option value="">Selecione…</option>
+        {% for c in cargos %}<option {{ 'selected' if dados.cargo == c }}>{{ c }}</option>{% endfor %}
+      </select>
+      {% if cpf %}<div class="ajuda">Não muda se o funcionário já estiver em alguma tripulação.</div>{% endif %}</div>
+    <div class="campo"><label for="salario">Salário (R$)</label>
+      <input id="salario" name="salario" required inputmode="decimal" value="{{ dados.salario if dados.salario is not none else '' }}"></div>
+    <div class="campo" style="grid-column:1/-1"><label for="email">Conta de acesso (opcional)</label>
+      <select id="email" name="email">
+        <option value="">Sem conta de acesso</option>
+        {% for c in contas %}<option value="{{ c.email }}" {{ 'selected' if dados.email_usuario == c.email }}>{{ c.nome }} · {{ c.email }} ({{ c.tipo_usuario }})</option>{% endfor %}
+      </select>
+      <div class="ajuda">Somente contas de Gerente ou Administrador ainda sem funcionário.</div></div>
+  </div>
+  <div class="acoes-form"><a class="botao claro" href="{{ url_for('gerente.funcionarios') }}">Cancelar</a>
+    <button class="botao verde">Salvar funcionário</button></div>
+</form>
+{% endblock %}

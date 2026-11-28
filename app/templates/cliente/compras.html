@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Minhas compras{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Minhas compras</h1>
+  <p class="sub">Reservas pendentes vencem 15 minutos após a criação.</p></div>
+  <a class="botao" href="{{ url_for('cliente.voos') }}">Nova compra</a></div>
+
+<div class="cartao tabela-wrap">
+<table>
+  <thead><tr><th>Compra</th><th>Voo</th><th class="esconde-cel">Partida</th><th class="esconde-cel">Pagamento</th>
+    <th>Total</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for c in compras %}
+    <tr>
+      <td class="mono">#{{ c.codigo_compra }}<div class="fraco">{{ c.data_hora_compra|data_hora }}</div></td>
+      <td>{% if c.voo %}{{ c.voo.local_embarque }} → {{ c.voo.local_chegada }}{% endif %}<div class="fraco">Voo #{{ c.id_voo }}</div></td>
+      <td class="esconde-cel">{{ c.voo.data_hora_partida|data_hora if c.voo }}</td>
+      <td class="esconde-cel">{{ c.forma_de_pagamento }}</td>
+      <td class="mono">{{ c.valor_total|moeda }}</td>
+      <td><span class="etiqueta etq-{{ c.status_compra_efetivo }}">{{ c.status_compra_efetivo }}</span></td>
+      <td class="acoes"><a class="botao claro pequeno" href="{{ url_for('cliente.compra', codigo=c.codigo_compra) }}">Detalhes</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="fraco">Você ainda não fez nenhuma compra.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Escalas{% endblock %}
+{% block conteudo %}
+<h1>Escalas da tripulação</h1>
+<p class="sub">Voos não cancelados de cada profissional, em qualquer equipe (RN08). Uma pausa de 36 h ou mais inicia nova jornada; cada jornada vai da primeira partida à última chegada e tem no máximo 12 h (RN09).</p>
+
+<div class="grade grade-2">
+{% for p in pessoas %}
+  <div class="cartao">
+    <h2 style="margin-bottom:.2rem">{{ p.nome }}</h2>
+    <div class="fraco">{{ p.cargo }} · {{ p.cpf|cpf }}</div>
+    {% for j in p.jornadas %}
+      <div class="jornada {{ 'excede' if j.excede }}">
+        <div class="cab">{{ j.inicio|data_hora }} → {{ j.fim|data_hora('%d/%m %H:%M') }}
+          <span class="etiqueta {{ 'etq-Cancelada' if j.excede else 'etq-Paga' }}">{{ j.duracao|duracao }} de 12h00</span></div>
+        <ul>{% for v in j.voos %}
+          <li>#{{ v.id_voo }} {{ v.local_embarque }} → {{ v.local_chegada }} · {{ v.data_hora_partida|data_hora('%H:%M') }}–{{ v.data_hora_chegada|data_hora('%H:%M') }}
+            · {{ v.funcao_na_tripulacao }} (equipe #{{ v.id_tripulacao }}){% if v.status_voo == 'Concluído' %} · concluído{% endif %}</li>
+        {% endfor %}</ul>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cartao fraco">Nenhum funcionário escalado em voos.</div>
+{% endfor %}
+</div>
+{% endblock %}

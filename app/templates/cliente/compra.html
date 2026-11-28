@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Compra #{{ compra.codigo_compra }}{% endblock %}
+{% block conteudo %}
+<div class="topo"><div>
+  <a href="{{ url_for('cliente.compras') }}" class="fraco">← Minhas compras</a>
+  <h1>Compra #{{ compra.codigo_compra }}
+    <span class="etiqueta etq-{{ compra.status_compra_efetivo }}" style="vertical-align:middle">{{ compra.status_compra_efetivo }}</span></h1>
+  <p class="sub">{{ voo.local_embarque }} → {{ voo.local_chegada }} · Voo #{{ voo.id_voo }} · {{ voo.data_hora_partida|data_hora }}</p>
+</div></div>
+
+<div class="grade grade-2" style="align-items:start">
+  <div class="cartao">
+    <h2>Resumo</h2>
+    <div class="resumo">
+      <div class="linha-r"><span>Criada em</span><span>{{ compra.data_hora_compra|data_hora }}</span></div>
+      <div class="linha-r"><span>Forma de pagamento</span><span>{{ compra.forma_de_pagamento }}</span></div>
+      <div class="linha-r"><span>Aeronave</span><span>{{ voo.modelo }} ({{ voo.identificacao_aeronave }})</span></div>
+      <div class="linha-r"><span>Chegada prevista</span><span>{{ voo.data_hora_chegada|data_hora }}</span></div>
+      <div class="linha-r total"><span>Total</span><span>{{ compra.valor_total|moeda }}</span></div>
+    </div>
+
+    {% if compra.status_compra_efetivo == 'Pendente' %}
+      <div class="alerta" style="margin-top:1rem">
+        Pague até <b>{{ compra.data_hora_limite_pagamento|data_hora('%H:%M:%S') }}</b> ·
+        restam <span class="prazo" id="prazo" data-segundos="{{ ((compra.data_hora_limite_pagamento - agora).total_seconds())|int }}">--:--</span>
+      </div>
+      <form method="post" action="{{ url_for('cliente.confirmar', codigo=compra.codigo_compra) }}">{{ csrf() }}
+        <button class="botao verde largo">Confirmar pagamento ({{ compra.forma_de_pagamento }})</button></form>
+    {% elif compra.status_compra == 'Pendente' %}
+      <div class="alerta" style="margin-top:1rem">O prazo de pagamento terminou e os assentos foram liberados (RN22).</div>
+    {% elif compra.status_compra == 'Reembolsada' %}
+      <div class="alerta" style="margin-top:1rem">Reembolso integral de {{ compra.valor_total|moeda }} registrado.</div>
+    {% endif %}
+
+    {% if pode_cancelar %}
+      <form method="post" action="{{ url_for('cliente.cancelar', codigo=compra.codigo_compra) }}" style="margin-top:.5rem"
+            onsubmit="return confirm('Cancelar a compra inteira? {{ 'O valor pago será reembolsado.' if compra.status_compra == 'Paga' else '' }}')">{{ csrf() }}
+        <button class="botao perigo largo">Cancelar compra</button></form>
+    {% endif %}
+  </div>
+
+  <div class="cartao">
+    <h2>Passagens</h2>
+    {% for b in bilhetes %}
+      <div class="passageiro">
+        <h3><span>{{ b.nome }}</span><span class="etiqueta etq-{{ b.status_passagem }}">{{ b.status_passagem }}</span></h3>
+        <div class="grade grade-3 fraco">
+          <div>Bilhete<br><b class="mono" style="color:var(--texto)">{{ b.codigo_bilhete }}</b></div>
+          <div>Assento<br><b style="color:var(--texto)">{{ b.numero_assento }}</b></div>
+          <div>Preço<br><b style="color:var(--texto)">{{ b.preco|moeda }}</b></div>
+        </div>
+        <div class="fraco" style="margin-top:.4rem">CPF {{ b.cpf_passageiro|cpf }} · nascimento {{ b.data_nascimento|data_hora('%d/%m/%Y') }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const el = document.getElementById('prazo');
+  if (!el) return;
+  let s = +el.dataset.segundos;
+  const tic = () => {
+    if (s <= 0) { el.textContent = '00:00'; setTimeout(() => location.reload(), 800); return; }
+    el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    s--; setTimeout(tic, 1000);
+  };
+  tic();
+})();
+</script>
+{% endblock %}

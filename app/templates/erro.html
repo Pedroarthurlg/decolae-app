@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cartao" style="max-width:520px">
+  <h1>{{ titulo }}</h1>
+  <p class="sub">{{ mensagem }}</p>
+  <a class="botao" href="{{ url_for('auth.inicio') }}">Voltar ao início</a>
+</div>
+{% endblock %}

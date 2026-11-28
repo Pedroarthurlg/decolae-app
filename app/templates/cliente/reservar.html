@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block titulo %}Reservar voo #{{ voo.id_voo }}{% endblock %}
+{% block conteudo %}
+<div class="topo"><div>
+  <a href="{{ url_for('cliente.voos') }}" class="fraco">← Voltar à busca</a>
+  <h1>{{ voo.local_embarque }} → {{ voo.local_chegada }}</h1>
+  <p class="sub">Voo #{{ voo.id_voo }} · {{ voo.data_hora_partida|data_hora }} até {{ voo.data_hora_chegada|data_hora }} · {{ voo.modelo }}</p>
+</div></div>
+
+{% if not disponivel %}
+  <div class="alerta">Este voo não está mais disponível para venda (RN31).</div>
+{% endif %}
+
+<form method="post" id="form-reserva">{{ csrf() }}
+<div class="reserva">
+  <div class="cartao">
+    <h2>Escolha os assentos</h2>
+    <div class="legenda"><span class="l-livre">Disponível</span><span class="l-sel">Selecionado</span><span class="l-ocup">Ocupado</span></div>
+    <div class="cabine" id="cabine">
+      {% for n in range(1, voo.numero_assentos + 1) %}
+        <button type="button" class="assento" data-n="{{ n }}" {{ 'disabled' if n in ocupados or not disponivel }}
+                aria-label="Assento {{ n }}{{ ' ocupado' if n in ocupados }}">{{ n }}</button>
+        {% if n % 4 == 2 %}<div class="corredor">{{ ((n + 2) // 4) }}</div>{% endif %}
+      {% endfor %}
+    </div>
+    <p class="fraco" style="text-align:center;margin-top:.75rem">
+      {{ voo.assentos_disponiveis }} livre(s) · {{ voo.quantidade_passageiros }} confirmado(s) · {{ voo.reservas_validas }} reserva(s) em andamento</p>
+  </div>
+
+  <div class="cartao resumo">
+    <h2>Passageiros</h2>
+    <div id="passageiros"><p class="fraco" id="vazio">Selecione um assento no mapa.</p></div>
+    <div class="campo"><label for="forma">Forma de pagamento</label>
+      <select id="forma" name="forma" required>
+        <option value="">Selecione…</option>
+        {% for f in formas %}<option {{ 'selected' if request.form.forma == f }}>{{ f }}</option>{% endfor %}
+      </select></div>
+    <div class="linha-r"><span>Preço por pessoa</span><span>{{ voo.preco_base|moeda }}</span></div>
+    <div class="linha-r"><span>Passageiros</span><span id="qtd">0</span></div>
+    <div class="linha-r total"><span>Total</span><span id="total">R$ 0,00</span></div>
+    <button class="botao largo" id="reservar" disabled style="margin-top:1rem">Reservar</button>
+    <p class="fraco" style="margin-top:.6rem">A reserva segura os assentos por 15 minutos até a confirmação do pagamento.</p>
+  </div>
+</div>
+</form>
+
+<template id="modelo-passageiro">
+  <div class="passageiro">
+    <h3><span>Assento <b class="num"></b></span>
+      <button type="button" class="botao claro pequeno eu">Sou eu</button></h3>
+    <input type="hidden" name="assento">
+    <div class="campo"><label>Nome</label><input class="nome" required maxlength="120"></div>
+    <div class="grade grade-2">
+      <div class="campo"><label>CPF</label><input class="cpf" required inputmode="numeric" placeholder="Somente números"></div>
+      <div class="campo"><label>Nascimento</label><input class="nasc" type="date" required></div>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const preco = {{ voo.preco_base|float }};
+  const eu = {nome: {{ session.nome|tojson }}, cpf: {{ (cliente.cpf if cliente else '')|tojson }}};
+  const anteriores = {{ passageiros|tojson }};
+  const lista = document.getElementById('passageiros');
+  const modelo = document.getElementById('modelo-passageiro');
+  const fmt = v => v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+
+  function atualizar() {
+    const n = lista.querySelectorAll('.passageiro').length;
+    document.getElementById('vazio').hidden = n > 0;
+    document.getElementById('qtd').textContent = n;
+    document.getElementById('total').textContent = fmt(n * preco);
+    document.getElementById('reservar').disabled = n === 0;
+  }
+
+  function adicionar(n, dados = {}) {
+    const bloco = modelo.content.firstElementChild.cloneNode(true);
+    bloco.dataset.n = n;
+    bloco.querySelector('.num').textContent = n;
+    bloco.querySelector('[name=assento]').value = n;
+    const campos = {nome: 'nome', cpf: 'cpf', nasc: 'nascimento'};
+    for (const [cls, nome] of Object.entries(campos)) bloco.querySelector('.' + cls).name = `${nome}_${n}`;
+    bloco.querySelector('.nome').value = dados.nome || '';
+    bloco.querySelector('.cpf').value = dados.cpf || '';
+    bloco.querySelector('.nasc').value = dados.data_nascimento || '';
+    bloco.querySelector('.eu').onclick = () => {
+      bloco.querySelector('.nome').value = eu.nome; bloco.querySelector('.cpf').value = eu.cpf;
+    };
+    // mantém os blocos na ordem dos assentos
+    const depois = [...lista.querySelectorAll('.passageiro')].find(b => +b.dataset.n > n);
+    lista.insertBefore(bloco, depois || null);
+    atualizar();
+  }
+
+  document.querySelectorAll('.assento').forEach(btn => btn.addEventListener('click', () => {
+    const n = +btn.dataset.n;
+    btn.classList.toggle('sel');
+    if (btn.classList.contains('sel')) adicionar(n);
+    else { lista.querySelector(`.passageiro[data-n="${n}"]`)?.remove(); atualizar(); }
+  }));
+
+  // Após um erro, restaura os passageiros que ainda podem ser escolhidos.
+  for (const p of anteriores) {
+    const btn = document.querySelector(`.assento[data-n="${p.numero_assento}"]`);
+    if (btn && !btn.disabled) { btn.classList.add('sel'); adicionar(p.numero_assento, p); }
+  }
+})();
+</script>
+{% endblock %}

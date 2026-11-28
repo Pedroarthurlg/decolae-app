@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if codigo else 'Novo' }} trajeto{% endblock %}
+{% block conteudo %}
+<a href="{{ url_for('gerente.trajetos') }}" class="fraco">← Trajetos</a>
+<h1>{{ 'Editar trajeto #' ~ codigo if codigo else 'Novo trajeto' }}</h1>
+<p class="sub">Cidades e horários previstos; a data concreta é definida em cada voo.</p>
+{% if em_uso %}<div class="alerta">Este trajeto já tem voos. Para mudá-lo, use <a href="{{ url_for('gerente.trajeto_form', duplicar=codigo) }}">Duplicar</a>.</div>{% endif %}
+<form method="post" class="cartao" style="max-width:640px">{{ csrf() }}
+  <div class="grade grade-2">
+    <div class="campo"><label for="origem">Cidade de origem</label>
+      <input id="origem" name="origem" required maxlength="100" value="{{ dados.local_embarque or '' }}"></div>
+    <div class="campo"><label for="destino">Cidade de destino</label>
+      <input id="destino" name="destino" required maxlength="100" value="{{ dados.local_chegada or '' }}"></div>
+    <div class="campo"><label for="partida">Horário previsto de partida</label>
+      <input id="partida" name="partida" type="time" required value="{{ dados.horario_partida|hora }}"></div>
+    <div class="campo"><label for="chegada">Horário previsto de chegada</label>
+      <input id="chegada" name="chegada" type="time" required value="{{ dados.horario_chegada|hora }}">
+      <div class="ajuda">Se for menor que a partida, a chegada é no dia seguinte.</div></div>
+  </div>
+  <div class="acoes-form"><a class="botao claro" href="{{ url_for('gerente.trajetos') }}">Cancelar</a>
+    <button class="botao verde" {{ 'disabled' if em_uso }}>Salvar trajeto</button></div>
+</form>
+{% endblock %}

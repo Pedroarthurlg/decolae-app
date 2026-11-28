@@ -1,0 +1,9 @@
+{
+  "name": "Decolaê",
+  "short_name": "Decolaê",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10283a",
+  "theme_color": "#10283a",
+  "lang": "pt-BR"
+}

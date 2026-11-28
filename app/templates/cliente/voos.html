@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Buscar voos{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Para onde vamos?</h1>
+  <p class="sub">Voos programados, com partida futura e assentos disponíveis.</p></div></div>
+
+<form class="cartao filtros" method="get" style="margin-bottom:1rem">
+  <div><label for="origem">Origem</label><input id="origem" name="origem" value="{{ filtros.origem }}" placeholder="Cidade de origem"></div>
+  <div><label for="destino">Destino</label><input id="destino" name="destino" value="{{ filtros.destino }}" placeholder="Cidade de destino"></div>
+  <div><label for="data">Data</label><input id="data" name="data" type="date" value="{{ filtros.data }}"></div>
+  <div style="display:flex;gap:.5rem"><button class="botao">Buscar</button>
+    {% if filtros.origem or filtros.destino or filtros.data %}<a class="botao claro" href="{{ url_for('cliente.voos') }}">Limpar</a>{% endif %}</div>
+</form>
+
+<p class="fraco">{{ voos|length }} voo(s) encontrado(s)</p>
+<div class="grade">
+  {% for v in voos %}
+  <div class="cartao voo">
+    <div>
+      <div class="rota">
+        <div class="ponto"><div class="h">{{ v.data_hora_partida|data_hora('%H:%M') }}</div><div class="c">{{ v.local_embarque }}</div></div>
+        <div class="linha"></div>
+        <div class="ponto" style="text-align:right"><div class="h">{{ v.data_hora_chegada|data_hora('%H:%M') }}
+          {% if v.data_hora_chegada.date() != v.data_hora_partida.date() %}<sup class="fraco">+1</sup>{% endif %}</div>
+          <div class="c">{{ v.local_chegada }}</div></div>
+      </div>
+      <div class="meta">
+        <span>📅 {{ v.data_hora_partida|data_hora('%d/%m/%Y') }}</span>
+        <span>✈️ {{ v.modelo }} ({{ v.identificacao_aeronave }})</span>
+        <span>💺 {{ v.assentos_disponiveis }} de {{ v.numero_assentos }} disponíveis</span>
+        <span>Voo #{{ v.id_voo }}</span>
+      </div>
+    </div>
+    <div class="preco">
+      <div><div class="v">{{ v.preco_base|moeda }}</div><div class="fraco">por pessoa</div></div>
+      <a class="botao" href="{{ url_for('cliente.reservar', id_voo=v.id_voo) }}" style="margin-top:.5rem">Escolher assentos</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="cartao"><p class="sub" style="margin:0">Nenhum voo disponível com esses filtros.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

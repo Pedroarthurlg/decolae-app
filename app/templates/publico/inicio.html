@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block titulo %}Passagens aéreas com assento marcado{% endblock %}
+{% block head %}
+  <meta name="description" content="Decolaê: compre passagens aéreas domésticas, escolha seu assento no mapa e pague em até 15 minutos com Pix, cartão ou boleto.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+{% endblock %}
+
+{% block corpo %}
+<div class="lp">
+
+<!-- ================================================================ topo -->
+<header class="lp-topo">
+  <div class="lp-faixa">
+    <a class="marca" href="{{ url_for('auth.inicio') }}"><span class="logo">✈</span>decolaê</a>
+    <nav class="lp-nav">
+      <a href="#partidas">Partidas</a>
+      <a href="#destinos">Destinos</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <div class="lp-acesso">
+      <a class="lp-link" href="{{ url_for('auth.login') }}">Entrar</a>
+      <a class="botao pequeno" href="{{ url_for('auth.cadastro') }}">Criar conta</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================================================================ hero -->
+<section class="lp-hero">
+  <svg class="lp-rota" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-20 470 C 260 420, 420 120, 760 150 S 1120 60, 1240 20" />
+  </svg>
+  <div class="lp-faixa lp-hero-grade">
+    <div class="lp-hero-texto">
+      <p class="lp-olho">Voos domésticos · assento marcado</p>
+      <h1>Do clique ao embarque, <em>sem turbulência.</em></h1>
+      <p class="lp-lead">Compare horários, escolha seu lugar no mapa da aeronave e segure a reserva
+        por 15 minutos enquanto paga com Pix, cartão ou boleto.</p>
+
+      <form class="lp-busca" method="get" action="{{ url_for('cliente.voos') }}">
+        <label><span>De</span><input name="origem" placeholder="De onde?" autocomplete="off"></label>
+        <label><span>Para</span><input name="destino" placeholder="Para onde?" autocomplete="off"></label>
+        <label><span>Quando</span><input name="data" type="date"></label>
+        <button class="botao">Buscar voos</button>
+      </form>
+      <p class="lp-nota">Para ver os assentos e comprar, entre ou crie sua conta gratuita.</p>
+    </div>
+
+    {% if proximo %}
+    <a class="lp-bilhete" href="{{ url_for('cliente.reservar', id_voo=proximo.id_voo) }}" aria-label="Próxima partida">
+      <div class="lp-bilhete-topo">
+        <span>Próxima partida</span><span>Voo #{{ proximo.id_voo }}</span>
+      </div>
+      <div class="lp-bilhete-rota">
+        <div><small>{{ proximo.data_hora_partida|data_hora('%H:%M') }}</small><b>{{ proximo.local_embarque }}</b></div>
+        <span class="lp-aviao">✈</span>
+        <div class="dir"><small>{{ proximo.data_hora_chegada|data_hora('%H:%M') }}</small><b>{{ proximo.local_chegada }}</b></div>
+      </div>
+      <div class="lp-bilhete-dados">
+        <div><small>Data</small>{{ proximo.data_hora_partida|data_hora('%d/%m/%Y') }}</div>
+        <div><small>Aeronave</small>{{ proximo.modelo }}</div>
+        <div><small>Livres</small>{{ proximo.assentos_disponiveis }}</div>
+      </div>
+      <div class="lp-bilhete-pe">
+        <div><small>a partir de</small><strong>{{ proximo.preco_base|moeda }}</strong></div>
+        <span class="lp-codigo" aria-hidden="true"></span>
+      </div>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============================================================= números -->
+<section class="lp-numeros">
+  <div class="lp-faixa">
+    <div><b>{{ numeros.destinos }}</b><span>destinos com voos à venda</span></div>
+    <div><b>{{ numeros.voos }}</b><span>partidas programadas</span></div>
+    <div><b>15 min</b><span>de reserva garantida para pagar</span></div>
+    <div><b>100%</b><span>de reembolso se cancelar antes da partida</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ partidas -->
+<section class="lp-secao" id="partidas">
+  <div class="lp-faixa">
+    <div class="lp-cab">
+      <div><p class="lp-olho escuro">Saindo em breve</p><h2>Próximas partidas</h2></div>
+      <a class="lp-link forte" href="{{ url_for('cliente.voos') }}">Ver todos os voos →</a>
+    </div>
+    <div class="lp-partidas">
+      {% for v in voos %}
+      <a class="lp-partida" href="{{ url_for('cliente.reservar', id_voo=v.id_voo) }}">
+        <div class="lp-partida-data"><b>{{ v.data_hora_partida|data_hora('%d') }}</b>{{ ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][v.data_hora_partida.month - 1] }}</div>
+        <div class="lp-partida-rota">
+          <b>{{ v.local_embarque }} → {{ v.local_chegada }}</b>
+          <span>{{ v.data_hora_partida|data_hora('%H:%M') }} – {{ v.data_hora_chegada|data_hora('%H:%M') }}
+            {% if v.data_hora_chegada.date() != v.data_hora_partida.date() %}(+1){% endif %} · {{ v.modelo }}</span>
+        </div>
+        <div class="lp-partida-preco">
+          <strong>{{ v.preco_base|moeda }}</strong>
+          {% if v.assentos_disponiveis <= 5 %}<span class="lp-ultimos">{{ 'Último lugar' if v.assentos_disponiveis == 1 else 'Últimos ' ~ v.assentos_disponiveis ~ ' lugares' }}</span>
+          {% else %}<span>{{ v.assentos_disponiveis }} lugares</span>{% endif %}
+        </div>
+      </a>
+      {% else %}
+      <p class="lp-vazio">Nenhum voo à venda no momento. Volte em breve!</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ destinos -->
+{% if destinos %}
+<section class="lp-secao lp-cinza" id="destinos">
+  <div class="lp-faixa">
+    <div class="lp-cab"><div><p class="lp-olho escuro">Para onde voamos</p><h2>Destinos em oferta</h2></div></div>
+    <div class="lp-destinos">
+      {% for d in destinos %}
+      <a class="lp-destino tom-{{ loop.index0 % 4 }}" href="{{ url_for('cliente.voos', destino=d.cidade) }}">
+        <span class="lp-destino-voos">{{ d.voos }} voo{{ 's' if d.voos > 1 }}</span>
+        <b>{{ d.cidade }}</b>
+        <span>a partir de <strong>{{ d.a_partir_de|moeda }}</strong></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ======================================================= como funciona -->
+<section class="lp-secao" id="como-funciona">
+  <div class="lp-faixa">
+    <div class="lp-cab centro"><div><p class="lp-olho escuro">Simples assim</p><h2>Sua passagem em três passos</h2></div></div>
+    <ol class="lp-passos">
+      <li><span>1</span><h3>Escolha o voo</h3>
+        <p>Filtre por origem, destino e data e veja preço, horário e lugares livres de cada partida.</p></li>
+      <li><span>2</span><h3>Marque os assentos</h3>
+        <p>Clique nos lugares no mapa da aeronave e informe os passageiros. Pode ser você, sua família ou quem quiser.</p></li>
+      <li><span>3</span><h3>Pague em 15 minutos</h3>
+        <p>Seus assentos ficam reservados enquanto você paga. Confirmado o pagamento, as passagens são emitidas.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========================================================== vantagens -->
+<section class="lp-secao lp-escuro">
+  <div class="lp-faixa">
+    <div class="lp-cab"><div><p class="lp-olho">Por que a Decolaê</p><h2>Feito para não dar dor de cabeça</h2></div></div>
+    <div class="lp-vantagens">
+      <div><span class="lp-ic">💺</span><h3>Assento escolhido por você</h3>
+        <p>Nada de sorteio no check-in: o lugar que você marcou é o seu, e ninguém mais pode reservá-lo.</p></div>
+      <div><span class="lp-ic">⏱️</span><h3>Reserva que espera você</h3>
+        <p>15 minutos para concluir o pagamento com os assentos garantidos, sem pressa e sem perder o lugar.</p></div>
+      <div><span class="lp-ic">↩️</span><h3>Cancelamento integral</h3>
+        <p>Mudou de planos? Cancele antes da partida. Compras pagas são reembolsadas por inteiro.</p></div>
+      <div><span class="lp-ic">👨‍👩‍👧</span><h3>Uma compra, vários passageiros</h3>
+        <p>Compre para o grupo todo de uma vez. O passageiro não precisa ter conta na Decolaê.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== dúvidas -->
+<section class="lp-secao" id="duvidas">
+  <div class="lp-faixa lp-faq-grade">
+    <div><p class="lp-olho escuro">Dúvidas frequentes</p><h2>Antes de embarcar</h2>
+      <p class="lp-lead escuro">Não achou o que procurava? Crie sua conta e acompanhe todas as compras pelo painel.</p></div>
+    <div class="lp-faq">
+      <details open><summary>Quanto tempo tenho para pagar?</summary>
+        <p>15 minutos a partir da reserva. Nesse período os assentos ficam guardados para você; depois disso a reserva expira e os lugares voltam a ficar livres.</p></details>
+      <details><summary>Quais formas de pagamento são aceitas?</summary>
+        <p>Pix, cartão e boleto. A forma é escolhida na reserva e confirmada na página da compra.</p></details>
+      <details><summary>Posso comprar passagem para outra pessoa?</summary>
+        <p>Sim. Basta informar nome, CPF e data de nascimento de cada passageiro. Uma mesma compra pode incluir vários passageiros, todos no mesmo voo.</p></details>
+      <details><summary>Como funciona o cancelamento?</summary>
+        <p>Você cancela a compra inteira pelo painel, a qualquer momento antes da partida. Se já estava paga, o valor é reembolsado integralmente. Se a companhia cancelar o voo, o reembolso também é automático.</p></details>
+      <details><summary>O preço pode mudar depois que eu reservar?</summary>
+        <p>Não. O valor de cada passagem é fixado no momento da reserva, mesmo que a tarifa do voo mude depois.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= CTA -->
+<section class="lp-cta">
+  <div class="lp-faixa">
+    <h2>Pronto para decolar?</h2>
+    <p>Crie sua conta em menos de um minuto e garanta seu assento.</p>
+    <div class="lp-cta-botoes">
+      <a class="botao" href="{{ url_for('auth.cadastro') }}">Criar conta grátis</a>
+      <a class="botao lp-contorno" href="{{ url_for('auth.login') }}">Já tenho conta</a>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== rodapé -->
+<footer class="lp-rodape">
+  <div class="lp-faixa">
+    <div>
+      <a class="marca" href="{{ url_for('auth.inicio') }}"><span class="logo">✈</span>decolaê</a>
+      <p>Passagens aéreas domésticas com assento marcado.</p>
+    </div>
+    <nav>
+      <b>Navegue</b>
+      <a href="#partidas">Próximas partidas</a><a href="#destinos">Destinos</a>
+      <a href="#como-funciona">Como funciona</a><a href="#duvidas">Dúvidas</a>
+    </nav>
+    <nav>
+      <b>Sua conta</b>
+      <a href="{{ url_for('auth.login') }}">Entrar</a><a href="{{ url_for('auth.cadastro') }}">Criar conta</a>
+    </nav>
+  </div>
+  <div class="lp-faixa lp-legal">
+    © 2026 Decolaê · Empresa fictícia; pagamentos e reembolsos são simulados.
+  </div>
+</footer>
+
+</div>
+{% endblock %}

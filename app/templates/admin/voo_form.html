@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if id_voo else 'Novo' }} voo{% endblock %}
+{% block conteudo %}
+<a href="{{ url_for('admin.voos') }}" class="fraco">← Voos</a>
+<h1>{{ 'Editar voo #' ~ id_voo if id_voo else 'Novo voo' }}</h1>
+<p class="sub">Ao salvar, o banco valida conflitos de aeronave e de tripulação, jornada de 12 h com descanso de 36 h e a ocupação atual.</p>
+<form method="post" class="cartao" style="max-width:820px">{{ csrf() }}
+  <div class="grade grade-2">
+    <div class="campo" style="grid-column:1/-1"><label for="trajeto">Trajeto</label>
+      <select id="trajeto" name="trajeto" required>
+        <option value="">Selecione…</option>
+        {% for t in trajetos %}<option value="{{ t.codigo_trajeto }}" data-partida="{{ t.horario_partida|hora }}" data-chegada="{{ t.horario_chegada|hora }}"
+          {{ 'selected' if dados.codigo_trajeto == t.codigo_trajeto }}>#{{ t.codigo_trajeto }} · {{ t.local_embarque }} → {{ t.local_chegada }} ({{ t.horario_partida|hora }}–{{ t.horario_chegada|hora }})</option>{% endfor %}
+      </select></div>
+    <div class="campo"><label for="data">Data do voo</label>
+      <input id="data" type="date" value="{{ dados.data_hora_partida.strftime('%Y-%m-%d') if dados.data_hora_partida }}">
+      <div class="ajuda">Preenche partida e chegada com os horários do trajeto.</div></div>
+    <div class="campo"><label for="preco">Preço por passageiro (R$)</label>
+      <input id="preco" name="preco" required inputmode="decimal" value="{{ dados.preco_base if dados.preco_base is not none else '' }}"></div>
+    <div class="campo"><label for="partida">Partida</label>
+      <input id="partida" name="partida" type="datetime-local" required value="{{ dados.data_hora_partida.strftime('%Y-%m-%dT%H:%M') if dados.data_hora_partida }}"></div>
+    <div class="campo"><label for="chegada">Chegada</label>
+      <input id="chegada" name="chegada" type="datetime-local" required value="{{ dados.data_hora_chegada.strftime('%Y-%m-%dT%H:%M') if dados.data_hora_chegada }}"></div>
+    <div class="campo"><label for="aeronave">Aeronave</label>
+      <select id="aeronave" name="aeronave" required>
+        <option value="">Selecione…</option>
+        {% for a in aeronaves %}<option value="{{ a.identificacao }}" {{ 'selected' if dados.identificacao_aeronave == a.identificacao }}>{{ a.identificacao }} · {{ a.modelo }} ({{ a.numero_assentos }} assentos)</option>{% endfor %}
+      </select></div>
+    <div class="campo"><label for="tripulacao">Tripulação</label>
+      <select id="tripulacao" name="tripulacao" required>
+        <option value="">Selecione…</option>
+        {% for t in tripulacoes %}<option value="{{ t.id_tripulacao }}" {{ 'selected' if dados.id_tripulacao == t.id_tripulacao }}>#{{ t.id_tripulacao }} · {{ t.membros | map(attribute='nome') | map('truncate', 14, true, '…') | join(', ') }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="acoes-form"><a class="botao claro" href="{{ url_for('admin.voos') }}">Cancelar</a>
+    <button class="botao verde">Validar escala e salvar</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const trajeto = document.getElementById('trajeto'), data = document.getElementById('data');
+  const partida = document.getElementById('partida'), chegada = document.getElementById('chegada');
+  function preencher() {
+    const op = trajeto.selectedOptions[0];
+    if (!op || !op.value || !data.value) return;
+    const [hp, hc] = [op.dataset.partida, op.dataset.chegada];
+    partida.value = `${data.value}T${hp}`;
+    const d = new Date(`${data.value}T00:00:00`);
+    if (hc <= hp) d.setDate(d.getDate() + 1);        // chegada no dia seguinte (RN18)
+    const dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    chegada.value = `${dia}T${hc}`;
+  }
+  trajeto.addEventListener('change', preencher);
+  data.addEventListener('change', preencher);
+})();
+</script>
+{% endblock %}

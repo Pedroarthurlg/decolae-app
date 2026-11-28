@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import excluir, uso with context %}
+{% block titulo %}Tripulações{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Tripulações</h1>
+  <p class="sub">Exatamente 1 piloto, 1 copiloto e pelo menos 2 comissários (RN05). Equipe com voos é preservada: duplique para mudar (RN20).</p></div>
+  <a class="botao verde" href="{{ url_for('gerente.tripulacao_form') }}">+ Nova tripulação</a></div>
+
+<div class="grade grade-2">
+{% for t in tripulacoes %}
+  <div class="cartao">
+    <div class="topo" style="margin-bottom:.5rem"><h2 style="margin:0">Tripulação #{{ t.id_tripulacao }}</h2>{{ uso(t.qtd_voos, 'voo', 'voos') }}</div>
+    <table><tbody>{% for m in t.membros %}
+      <tr><td style="width:40%"><span class="fraco">{{ m.funcao_na_tripulacao }}</span></td><td>{{ m.nome }}</td></tr>
+    {% else %}<tr><td class="fraco">Sem integrantes.</td></tr>{% endfor %}</tbody></table>
+    <div class="acoes-form">
+      {% if not t.qtd_voos %}<a class="botao claro pequeno" href="{{ url_for('gerente.tripulacao_form', id_tripulacao=t.id_tripulacao) }}">Editar</a>{% endif %}
+      <a class="botao claro pequeno" href="{{ url_for('gerente.tripulacao_form', duplicar=t.id_tripulacao) }}">Duplicar</a>
+      {% if not t.qtd_voos %}{{ excluir('tripulacoes', t.id_tripulacao, 'a tripulação #' ~ t.id_tripulacao) }}{% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="cartao fraco">Nenhuma tripulação cadastrada.</div>
+{% endfor %}
+</div>
+{% endblock %}

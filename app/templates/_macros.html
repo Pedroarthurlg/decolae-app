@@ -1,0 +1,16 @@
+{% macro botao_post(acao, rotulo, classe='claro pequeno', confirmar=None) %}
+<form class="inline" method="post" action="{{ acao }}" {% if confirmar %}onsubmit="return confirm({{ confirmar|tojson|forceescape }})"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <button class="botao {{ classe }}">{{ rotulo }}</button>
+</form>
+{% endmacro %}
+
+{% macro excluir(tipo, identificador, nome) %}
+{{ botao_post(url_for('gerente.excluir', tipo=tipo, identificador=identificador), 'Excluir', 'perigo pequeno',
+              'Excluir ' ~ nome ~ '? Registros usados em voos ou composições não podem ser excluídos.') }}
+{% endmacro %}
+
+{% macro uso(qtd, singular, plural) %}
+{% if qtd %}<span class="etiqueta etq-uso">{{ qtd }} {{ singular if qtd == 1 else plural }}</span>
+{% else %}<span class="fraco">sem uso</span>{% endif %}
+{% endmacro %}

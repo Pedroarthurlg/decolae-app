@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block corpo %}
+<div class="entrada">
+  <section class="arte">
+    <a class="marca" href="{{ url_for('auth.inicio') }}"><span class="logo">✈</span>decolaê</a>
+    <h1>Crie sua conta e escolha seu assento.</h1>
+    <p>Reserve em poucos cliques, pague em até 15 minutos e acompanhe todas as suas viagens em um só lugar.</p>
+    <div class="trilha"></div>
+    <div class="rodape">© 2026 Decolaê</div>
+  </section>
+  <section class="painel">
+    <div class="caixa">
+      {{ mensagens() }}
+      <h1>Criar conta</h1>
+      <p class="sub">Os dados do comprador; os passageiros são informados em cada compra.</p>
+      <form method="post">{{ csrf() }}
+        <div class="campo"><label for="nome">Nome completo</label>
+          <input id="nome" name="nome" required maxlength="120" value="{{ dados.nome or '' }}"></div>
+        <div class="campo"><label for="email">E-mail</label>
+          <input id="email" name="email" type="email" required maxlength="254" value="{{ dados.email or '' }}"></div>
+        <div class="grade grade-2">
+          <div class="campo"><label for="cpf">CPF</label>
+            <input id="cpf" name="cpf" required inputmode="numeric" placeholder="000.000.000-00" value="{{ dados.cpf or '' }}"></div>
+          <div class="campo"><label for="telefone">Telefone</label>
+            <input id="telefone" name="telefone" required maxlength="20" placeholder="(32) 99999-0000" value="{{ dados.telefone or '' }}"></div>
+        </div>
+        <div class="grade grade-2">
+          <div class="campo"><label for="senha">Senha</label>
+            <input id="senha" name="senha" type="password" required minlength="8" autocomplete="new-password"></div>
+          <div class="campo"><label for="senha2">Repita a senha</label>
+            <input id="senha2" name="senha2" type="password" required minlength="8" autocomplete="new-password"></div>
+        </div>
+        <button class="botao largo">Criar conta</button>
+      </form>
+      <p class="fraco" style="text-align:center;margin-top:1rem"><a href="{{ url_for('auth.login') }}">Já tenho conta</a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<h1>Relatórios de vendas</h1>
+<p class="sub">O valor de cada compra preserva o preço original dos bilhetes; a receita considera somente compras pagas (RN16).</p>
+
+{% set receita = por_estado | selectattr('status_compra', 'equalto', 'Paga') | map(attribute='valor') | sum %}
+{% set reembolso = por_estado | selectattr('status_compra', 'equalto', 'Reembolsada') | map(attribute='valor') | sum %}
+<div class="grade grade-3" style="margin-bottom:1rem">
+  <div class="cartao indicador"><div class="rotulo">Receita confirmada</div><div class="valor">{{ receita|moeda }}</div></div>
+  <div class="cartao indicador"><div class="rotulo">Reembolsado</div><div class="valor">{{ reembolso|moeda }}</div></div>
+  <div class="cartao indicador"><div class="rotulo">Bilhetes emitidos (pagos)</div>
+    <div class="valor">{{ por_estado | selectattr('status_compra', 'equalto', 'Paga') | map(attribute='bilhetes') | sum }}</div></div>
+</div>
+
+<div class="grade grade-2" style="align-items:start">
+  <div class="cartao tabela-wrap"><h2>Compras por estado</h2><table>
+    <thead><tr><th>Estado gravado</th><th>Compras</th><th>Bilhetes</th><th>Valor</th></tr></thead>
+    <tbody>{% for e in por_estado %}
+      <tr><td><span class="etiqueta etq-{{ e.status_compra }}">{{ e.status_compra }}</span></td>
+          <td>{{ e.compras }}</td><td>{{ e.bilhetes }}</td><td class="mono">{{ e.valor|moeda }}</td></tr>
+    {% else %}<tr><td colspan="4" class="fraco">Sem compras.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="fraco">Pendentes vencidas aparecem aqui como Pendente até a atualização física.</p></div>
+
+  <div class="cartao tabela-wrap"><h2>Receita por rota</h2><table>
+    <thead><tr><th>Rota</th><th>Voos</th><th>Receita</th></tr></thead>
+    <tbody>{% for r in por_trajeto %}
+      <tr><td>{{ r.local_embarque }} → {{ r.local_chegada }}</td><td>{{ r.voos }}</td><td class="mono">{{ r.receita|moeda }}</td></tr>
+    {% else %}<tr><td colspan="3" class="fraco">Sem voos.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,174 @@
+/* Decolaê — landing page pública. Usa as variáveis de estilo.css. */
+html { scroll-behavior: smooth; }
+.lp { background: #fff; overflow-x: hidden; }
+.lp-faixa { max-width: 1160px; margin: 0 auto; padding: 0 1.5rem; }
+.lp h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; margin: 0; color: var(--marinho); letter-spacing: -.01em; }
+.lp h3 { margin: .2rem 0 .4rem; font-size: 1.05rem; }
+.lp-olho { text-transform: uppercase; letter-spacing: .12em; font-size: .74rem; font-weight: 700; color: #f39a8a; margin: 0 0 .6rem; }
+.lp-olho.escuro { color: var(--coral-escuro); }
+.lp-lead { color: #c3d0db; font-size: 1.08rem; max-width: 46ch; }
+.lp-lead.escuro { color: var(--suave); font-size: 1rem; }
+.lp-link { color: #fff; text-decoration: none; font-weight: 600; }
+.lp-link.forte { color: var(--petroleo); }
+.lp-link:hover { text-decoration: underline; }
+
+/* ---------------- topo ---------------- */
+.lp-topo { position: absolute; inset: 0 0 auto 0; z-index: 5; padding: 1.1rem 0; }
+.lp-topo .lp-faixa { display: flex; align-items: center; gap: 2rem; }
+.lp-topo .marca { color: #fff; }
+.lp-nav { display: flex; gap: 1.6rem; }
+.lp-nav a { color: #c3d0db; text-decoration: none; font-weight: 500; font-size: .95rem; }
+.lp-nav a:hover { color: #fff; }
+.lp-acesso { margin-left: auto; display: flex; align-items: center; gap: 1.1rem; }
+
+/* ---------------- hero ---------------- */
+.lp-hero { position: relative; background: radial-gradient(ellipse at 85% 10%, #22506f 0%, var(--marinho) 55%, #0b1d2b 100%);
+           color: #fff; padding: 8.5rem 0 5.5rem; overflow: hidden; }
+.lp-rota { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lp-rota path { fill: none; stroke: rgba(255,255,255,.18); stroke-width: 2; stroke-dasharray: 2 10; stroke-linecap: round; }
+.lp-hero-grade { position: relative; display: grid; grid-template-columns: 1.25fr .9fr; gap: 3.5rem; align-items: center; }
+.lp-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4rem); line-height: 1.02; margin: 0 0 1.1rem; letter-spacing: -.025em; max-width: 13ch; }
+.lp-hero h1 em { font-style: normal; color: var(--coral); }
+
+.lp-busca { margin-top: 2rem; background: #fff; border-radius: 14px; padding: .5rem; display: grid;
+            grid-template-columns: 1fr 1fr .85fr auto; gap: .25rem; box-shadow: 0 20px 50px rgba(0,0,0,.28); }
+.lp-busca label { margin: 0; padding: .45rem .8rem; border-radius: 10px; color: var(--suave); font-size: .72rem;
+                  text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.lp-busca label + label { border-left: 1px solid var(--borda); border-radius: 0; }
+.lp-busca input { border: 0; padding: .15rem 0 0; font-size: 1rem; font-weight: 600; color: var(--texto); background: transparent; }
+.lp-busca input:focus { outline: none; }
+.lp-busca label:focus-within { background: var(--fundo); border-radius: 10px; }
+.lp-busca .botao { padding: 0 1.6rem; font-size: 1rem; border-radius: 10px; }
+.lp-nota { color: #8ea2b3; font-size: .85rem; margin-top: .8rem; }
+
+/* cartão de embarque com o voo real mais próximo */
+.lp-bilhete { display: block; text-decoration: none; color: var(--texto); background: #fff; border-radius: 18px;
+              box-shadow: 0 30px 70px rgba(0,0,0,.35); transform: rotate(2.5deg); transition: transform .25s ease;
+              position: relative; overflow: hidden; }
+.lp-bilhete:hover { transform: rotate(0deg) translateY(-4px); }
+.lp-bilhete::before, .lp-bilhete::after { content: ""; position: absolute; width: 26px; height: 26px; border-radius: 50%;
+              background: var(--marinho); top: calc(100% - 92px); }
+.lp-bilhete::before { left: -13px; } .lp-bilhete::after { right: -13px; }
+.lp-bilhete-topo { display: flex; justify-content: space-between; background: var(--coral); color: #fff; padding: .7rem 1.4rem;
+                   font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.lp-bilhete-rota { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: .75rem; padding: 1.4rem 1.4rem .9rem; }
+.lp-bilhete-rota small, .lp-bilhete-dados small, .lp-bilhete-pe small { display: block; color: var(--suave); font-size: .72rem;
+              text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.lp-bilhete-rota b { font-size: 1.35rem; line-height: 1.1; color: var(--marinho); display: block; }
+.lp-bilhete-rota small { font-size: 1.6rem; color: var(--texto); letter-spacing: 0; font-weight: 750; text-transform: none; }
+.lp-bilhete-rota .dir { text-align: right; }
+.lp-aviao { color: var(--coral); font-size: 1.4rem; padding-bottom: .2rem; }
+.lp-bilhete-dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding: 0 1.4rem 1.2rem; font-weight: 600; font-size: .92rem; }
+.lp-bilhete-pe { border-top: 2px dashed var(--borda); padding: 1.1rem 1.4rem 1.3rem; display: flex; justify-content: space-between; align-items: center; }
+.lp-bilhete-pe strong { font-size: 1.5rem; color: var(--marinho); }
+.lp-codigo { width: 110px; height: 38px; background: repeating-linear-gradient(90deg, var(--marinho) 0 2px, transparent 2px 4px,
+             var(--marinho) 4px 7px, transparent 7px 9px, var(--marinho) 9px 10px, transparent 10px 13px); opacity: .85; }
+
+/* ---------------- números ---------------- */
+.lp-numeros { background: var(--petroleo); color: #fff; }
+.lp-numeros .lp-faixa { display: grid; grid-template-columns: repeat(4, 1fr); }
+.lp-numeros .lp-faixa > div { padding: 1.6rem 1rem; border-left: 1px solid rgba(255,255,255,.15); }
+.lp-numeros .lp-faixa > div:first-child { border-left: 0; padding-left: 0; }
+.lp-numeros b { display: block; font-size: 2rem; line-height: 1.1; }
+.lp-numeros span { color: #cfe6e3; font-size: .9rem; }
+
+/* ---------------- seções ---------------- */
+.lp-secao { padding: 5rem 0; }
+.lp-cinza { background: var(--fundo); }
+.lp-escuro { background: var(--marinho); color: #fff; }
+.lp-escuro h2 { color: #fff; }
+.lp-cab { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+.lp-cab.centro { justify-content: center; text-align: center; }
+
+.lp-partidas { display: grid; grid-template-columns: repeat(2, 1fr); gap: .85rem; }
+.lp-partida { display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: center; padding: 1rem 1.2rem;
+              border: 1px solid var(--borda); border-radius: 14px; text-decoration: none; color: var(--texto);
+              transition: border-color .15s, box-shadow .15s, transform .15s; }
+.lp-partida:hover { border-color: var(--coral); box-shadow: 0 10px 24px rgba(16,40,58,.08); transform: translateY(-2px); }
+.lp-partida-data { width: 54px; text-align: center; background: var(--petroleo-claro); color: var(--petroleo); border-radius: 10px;
+                   padding: .4rem 0; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.lp-partida-data b { display: block; font-size: 1.4rem; line-height: 1; }
+.lp-partida-rota b { display: block; color: var(--marinho); }
+.lp-partida-rota span, .lp-partida-preco span { color: var(--suave); font-size: .85rem; }
+.lp-partida-preco { text-align: right; }
+.lp-partida-preco strong { display: block; font-size: 1.15rem; color: var(--marinho); }
+.lp-partida-preco .lp-ultimos { color: var(--coral-escuro); font-weight: 700; }
+.lp-vazio { color: var(--suave); }
+
+.lp-destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+.lp-destino { position: relative; min-height: 170px; border-radius: 16px; padding: 1.2rem; color: #fff; text-decoration: none;
+              display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; transition: transform .2s; }
+.lp-destino:hover { transform: translateY(-3px); }
+.lp-destino::before { content: "✈"; position: absolute; right: -10px; top: -22px; font-size: 7rem; opacity: .12; transform: rotate(-20deg); }
+.lp-destino b { font-size: 1.45rem; line-height: 1.1; margin-bottom: .3rem; }
+.lp-destino span { font-size: .88rem; opacity: .9; }
+.lp-destino-voos { position: absolute; top: 1rem; left: 1.2rem; background: rgba(255,255,255,.2); padding: .15rem .6rem; border-radius: 99px; font-weight: 600; }
+.tom-0 { background: linear-gradient(140deg, #e8604c, #b8402f); }
+.tom-1 { background: linear-gradient(140deg, #1d6b64, #10433f); }
+.tom-2 { background: linear-gradient(140deg, #234e70, #10283a); }
+.tom-3 { background: linear-gradient(140deg, #d9902f, #a8601a); }
+
+.lp-passos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; counter-reset: p; }
+.lp-passos li { position: relative; }
+.lp-passos li span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--coral);
+                     color: #fff; font-weight: 800; font-size: 1.15rem; margin-bottom: .9rem; position: relative; z-index: 1; }
+.lp-passos li:not(:last-child)::after { content: ""; position: absolute; top: 23px; left: 56px; right: -1.5rem;
+                     border-top: 2px dashed #f3b7ac; }
+.lp-passos p { color: var(--suave); margin: 0; }
+
+.lp-vantagens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+.lp-vantagens > div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 1.3rem; }
+.lp-vantagens p { color: #b8c6d2; margin: 0; font-size: .93rem; }
+.lp-ic { font-size: 1.6rem; }
+
+.lp-faq-grade { display: grid; grid-template-columns: .8fr 1.2fr; gap: 3rem; align-items: start; }
+.lp-faq details { border-bottom: 1px solid var(--borda); padding: 1rem 0; }
+.lp-faq summary { cursor: pointer; font-weight: 650; font-size: 1.02rem; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary::after { content: "+"; color: var(--coral); font-size: 1.4rem; line-height: 1; }
+.lp-faq details[open] summary::after { content: "−"; }
+.lp-faq p { color: var(--suave); margin: .6rem 0 0; }
+
+.lp-cta { background: linear-gradient(120deg, var(--coral), #c9452f); color: #fff; text-align: center; padding: 4.5rem 0; }
+.lp-cta h2 { color: #fff; }
+.lp-cta p { color: #ffe3dd; font-size: 1.08rem; }
+.lp-cta-botoes { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+.lp-cta .botao { background: var(--marinho); padding: .8rem 1.5rem; }
+.lp-cta .botao:hover { background: #0b1d2b; }
+.lp-cta .lp-contorno { background: transparent; border: 2px solid rgba(255,255,255,.7); }
+.lp-cta .lp-contorno:hover { background: rgba(255,255,255,.12); }
+
+.lp-rodape { background: #0b1d2b; color: #8ea2b3; padding: 3rem 0 1.5rem; font-size: .92rem; }
+.lp-rodape .lp-faixa:first-child { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; }
+.lp-rodape .marca { color: #fff; }
+.lp-rodape nav { display: flex; flex-direction: column; gap: .45rem; }
+.lp-rodape nav b { color: #fff; margin-bottom: .2rem; }
+.lp-rodape a { color: #8ea2b3; text-decoration: none; }
+.lp-rodape a:hover { color: #fff; }
+.lp-legal { border-top: 1px solid rgba(255,255,255,.08); margin-top: 2rem; padding-top: 1.2rem !important; font-size: .8rem; }
+
+/* ---------------- celular ---------------- */
+@media (max-width: 960px) {
+  .lp-hero-grade, .lp-faq-grade { grid-template-columns: 1fr; }
+  .lp-bilhete { max-width: 420px; transform: none; }
+  .lp-vantagens { grid-template-columns: repeat(2, 1fr); }
+  .lp-partidas { grid-template-columns: 1fr; }
+  .lp-nav { display: none; }
+}
+@media (max-width: 640px) {
+  .lp-faixa { padding: 0 1.1rem; }
+  .lp-hero { padding: 6rem 0 3.5rem; }
+  .lp-busca { grid-template-columns: 1fr; }
+  .lp-busca label + label { border-left: 0; border-top: 1px solid var(--borda); }
+  .lp-busca .botao { padding: .8rem; }
+  .lp-numeros .lp-faixa { grid-template-columns: 1fr 1fr; }
+  .lp-numeros .lp-faixa > div { border-left: 0; padding-left: 0; }
+  .lp-passos, .lp-vantagens { grid-template-columns: 1fr; }
+  .lp-passos li::after { display: none; }
+  .lp-partida { grid-template-columns: auto 1fr; }
+  .lp-partida-preco { grid-column: 2; text-align: left; display: flex; gap: .6rem; align-items: baseline; }
+  .lp-rodape .lp-faixa:first-child { grid-template-columns: 1fr 1fr; }
+  .lp-rodape .lp-faixa:first-child > div { grid-column: 1 / -1; }
+  .lp-acesso { gap: .8rem; }
+  .lp-secao { padding: 3.5rem 0; }
+}

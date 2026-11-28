@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if id_tripulacao else 'Nova' }} tripulação{% endblock %}
+{% block conteudo %}
+<a href="{{ url_for('gerente.tripulacoes') }}" class="fraco">← Tripulações</a>
+<h1>{{ 'Tripulação #' ~ id_tripulacao if id_tripulacao else 'Nova tripulação' }}</h1>
+<p class="sub">Preencha cada vaga da equipe: 1 piloto, 1 copiloto e pelo menos 2 comissários.</p>
+{% if em_uso %}<div class="alerta">Esta tripulação já opera voos; a composição é preservada. Use Duplicar para criar outra.</div>{% endif %}
+
+<form method="post" class="cartao" style="max-width:760px" id="form-equipe">{{ csrf() }}
+  <div class="grade grade-2">
+    <div class="campo"><label for="piloto">Piloto</label>
+      <select id="piloto" name="piloto" required>
+        <option value="">Selecione…</option>
+        {% for f in por_cargo['Piloto'] %}<option value="{{ f.cpf }}" {{ 'selected' if escolha.piloto == f.cpf }}>{{ f.nome }}</option>{% endfor %}
+      </select>
+      <div class="ajuda">Somente funcionários com cargo Piloto.</div></div>
+
+    <div class="campo"><label for="copiloto">Copiloto</label>
+      <select id="copiloto" name="copiloto" required>
+        <option value="">Selecione…</option>
+        <optgroup label="Copilotos">
+          {% for f in por_cargo['Copiloto'] %}<option value="{{ f.cpf }}" {{ 'selected' if escolha.copiloto == f.cpf }}>{{ f.nome }}</option>{% endfor %}
+        </optgroup>
+        <optgroup label="Pilotos (atuando como copiloto)">
+          {% for f in por_cargo['Piloto'] %}<option value="{{ f.cpf }}" {{ 'selected' if escolha.copiloto == f.cpf }}>{{ f.nome }}</option>{% endfor %}
+        </optgroup>
+      </select>
+      <div class="ajuda">Um piloto também pode ocupar esta vaga.</div></div>
+  </div>
+
+  <div class="campo">
+    <label>Comissários <span class="fraco" id="qtd-comissarios"></span></label>
+    <div class="lista-marcar">
+      {% for f in por_cargo['Comissário'] %}
+        <label><input type="checkbox" name="comissarios" value="{{ f.cpf }}" {{ 'checked' if f.cpf in escolha.comissarios }}>
+          <span>{{ f.nome }}<small>{{ f.cpf|cpf }}</small></span></label>
+      {% else %}<p class="fraco">Nenhum comissário cadastrado.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="acoes-form"><a class="botao claro" href="{{ url_for('gerente.tripulacoes') }}">Cancelar</a>
+    <button class="botao verde" {{ 'disabled' if em_uso }}>Salvar tripulação</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const piloto = document.getElementById('piloto'), copiloto = document.getElementById('copiloto');
+  const caixas = [...document.querySelectorAll('input[name=comissarios]')];
+  const contador = document.getElementById('qtd-comissarios');
+  // quem é piloto não aparece como copiloto (e vice-versa)
+  const sincronizar = () => {
+    for (const op of copiloto.options) op.disabled = op.value && op.value === piloto.value;
+    for (const op of piloto.options) op.disabled = op.value && op.value === copiloto.value;
+  };
+  const contar = () => {
+    const n = caixas.filter(c => c.checked).length;
+    contador.textContent = `· ${n} selecionado(s), mínimo 2 ${n >= 2 ? '✓' : ''}`;
+    contador.style.color = n >= 2 ? 'var(--ok)' : '';
+  };
+  piloto.addEventListener('change', sincronizar); copiloto.addEventListener('change', sincronizar);
+  caixas.forEach(c => c.addEventListener('change', contar));
+  sincronizar(); contar();
+})();
+</script>
+{% endblock %}

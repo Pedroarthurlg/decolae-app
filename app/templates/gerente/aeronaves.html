@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import excluir, uso with context %}
+{% block titulo %}Aeronaves{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Aeronaves</h1>
+  <p class="sub">Modelo e capacidade de aeronave com voos ficam preservados (RN21/RN33).</p></div>
+  <a class="botao verde" href="{{ url_for('gerente.aeronave_form') }}">+ Nova aeronave</a></div>
+
+<div class="cartao tabela-wrap"><table>
+  <thead><tr><th>Identificação</th><th>Modelo</th><th>Assentos</th><th>Uso</th><th></th></tr></thead>
+  <tbody>{% for a in aeronaves %}
+    <tr>
+      <td class="mono"><b>{{ a.identificacao }}</b></td>
+      <td>{{ a.modelo }}</td>
+      <td>{{ a.numero_assentos }}</td>
+      <td>{{ uso(a.qtd_voos, 'voo', 'voos') }}</td>
+      <td class="acoes">
+        {% if not a.qtd_voos %}
+          <a class="botao claro pequeno" href="{{ url_for('gerente.aeronave_form', identificacao=a.identificacao) }}">Editar</a>
+          {{ excluir('aeronaves', a.identificacao, 'a aeronave ' ~ a.identificacao) }}
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="fraco">Nenhuma aeronave cadastrada.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

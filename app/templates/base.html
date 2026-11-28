@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10283a">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <title>{% block titulo %}Decolaê{% endblock %} · Decolaê</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token }}">{% endmacro %}
+{% macro mensagens() %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}<div class="mensagens">{% for cat, m in msgs %}<div class="msg {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+{% endmacro %}
+
+{% block corpo %}
+{# (rota, rótulo, ícone, prefixos de endpoint que deixam o item ativo) #}
+{% set menus = {
+  'Cliente': [('cliente.voos', 'Buscar voos', '🔎', ['cliente.voos', 'cliente.reservar']),
+              ('cliente.compras', 'Minhas compras', '🎫', ['cliente.compra'])],
+  'Gerente': [('gerente.painel', 'Painel', '🏠', ['gerente.painel']),
+              ('gerente.trajetos', 'Trajetos', '🗺️', ['gerente.trajeto']),
+              ('gerente.aeronaves', 'Aeronaves', '✈️', ['gerente.aeronave']),
+              ('gerente.funcionarios', 'Funcionários', '👤', ['gerente.funcionario']),
+              ('gerente.tripulacoes', 'Tripulações', '👥', ['gerente.tripulac'])],
+  'Administrador': [('admin.voos', 'Voos', '🛫', ['admin.voo']),
+                    ('admin.escalas', 'Escalas', '🗓️', ['admin.escalas']),
+                    ('admin.relatorios', 'Relatórios', '📊', ['admin.relatorios'])],
+} %}
+<div class="app">
+  <aside class="lateral">
+    <a class="marca" href="{{ url_for('auth.inicio') }}"><span class="logo">✈</span><span class="nome">decolaê</span></a>
+    <nav class="menu">
+      {% for rota, rotulo, icone, prefixos in menus.get(session.tipo, []) %}
+        {% set ativo = request.endpoint and prefixos | select('in', request.endpoint) | list %}
+        <a href="{{ url_for(rota) }}" class="{{ 'ativo' if ativo }}"><span aria-hidden="true">{{ icone }}</span>{{ rotulo }}</a>
+      {% endfor %}
+    </nav>
+    <div class="usuario">
+      <div class="quem"><strong>{{ session.nome }}</strong><br><span class="perfil">{{ session.tipo }}</span></div>
+      <form method="post" action="{{ url_for('auth.sair') }}" style="margin-top:.6rem">{{ csrf() }}
+        <button class="botao claro pequeno">Sair</button></form>
+    </div>
+  </aside>
+  <main class="conteudo">
+    {{ mensagens() }}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

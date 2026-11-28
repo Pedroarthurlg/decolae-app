@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if identificacao else 'Nova' }} aeronave{% endblock %}
+{% block conteudo %}
+<a href="{{ url_for('gerente.aeronaves') }}" class="fraco">← Aeronaves</a>
+<h1>{{ 'Aeronave ' ~ identificacao if identificacao else 'Nova aeronave' }}</h1>
+<p class="sub">Os assentos são numerados de 1 até a capacidade (RN23).</p>
+{% if em_uso %}<div class="alerta">Esta aeronave já está alocada em voos; modelo e capacidade não podem mudar.</div>{% endif %}
+<form method="post" class="cartao" style="max-width:640px">{{ csrf() }}
+  <div class="grade grade-3">
+    <div class="campo"><label for="identificacao">Identificação</label>
+      <input id="identificacao" name="identificacao" required maxlength="20" placeholder="PR-ABC"
+             value="{{ dados.identificacao or '' }}" {{ 'readonly' if identificacao }}></div>
+    <div class="campo"><label for="modelo">Modelo</label>
+      <input id="modelo" name="modelo" required maxlength="60" placeholder="Embraer E195" value="{{ dados.modelo or '' }}"></div>
+    <div class="campo"><label for="assentos">Número de assentos</label>
+      <input id="assentos" name="assentos" type="number" min="1" required value="{{ dados.numero_assentos or '' }}"></div>
+  </div>
+  <div class="acoes-form"><a class="botao claro" href="{{ url_for('gerente.aeronaves') }}">Cancelar</a>
+    <button class="botao verde" {{ 'disabled' if em_uso }}>Salvar aeronave</button></div>
+</form>
+{% endblock %}

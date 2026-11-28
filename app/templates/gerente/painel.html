@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Painel do gerente{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Tudo pronto para decolar</h1>
+  <p class="sub">Cadastros básicos usados pelo administrador para montar os voos.</p></div>
+  <a class="botao verde" href="{{ url_for('gerente.trajeto_form') }}">+ Novo trajeto</a></div>
+
+<div class="grade grade-4" style="margin-bottom:1rem">
+  {% for rota, rotulo, valor in [('gerente.trajetos', 'Trajetos', resumo.trajetos),
+                                 ('gerente.aeronaves', 'Aeronaves', resumo.aeronaves),
+                                 ('gerente.funcionarios', 'Funcionários', resumo.funcionarios),
+                                 ('gerente.tripulacoes', 'Tripulações', resumo.tripulacoes)] %}
+  <a class="cartao indicador" href="{{ url_for(rota) }}" style="text-decoration:none">
+    <div class="rotulo">{{ rotulo }}</div><div class="valor">{{ valor }}</div></a>
+  {% endfor %}
+</div>
+
+<div class="cartao">
+  <h2>Trajetos cadastrados</h2>
+  <div class="tabela-wrap"><table>
+    <thead><tr><th>Trajeto</th><th>Horários previstos</th><th>Uso</th></tr></thead>
+    <tbody>{% for t in trajetos %}
+      <tr><td><b>{{ t.local_embarque }} → {{ t.local_chegada }}</b><div class="fraco">#{{ t.codigo_trajeto }}</div></td>
+          <td>{{ t.horario_partida|hora }} – {{ t.horario_chegada|hora }}</td>
+          <td>{{ t.qtd_voos }} voo(s)</td></tr>
+    {% else %}<tr><td colspan="3" class="fraco">Nenhum trajeto cadastrado.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}
