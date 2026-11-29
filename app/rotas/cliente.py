@@ -1,4 +1,3 @@
-"""Área do cliente: busca de voos, reserva com mapa de assentos e compras."""
 import unicodedata
 from datetime import datetime
 
@@ -6,7 +5,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from .. import repositorio as repo
 from ..db import ErroNegocio
-from ..util import agora, ator, exige_perfil, somente_digitos
+from ..util import agora, ator, cpf_valido, exige_perfil, somente_digitos
 
 bp = Blueprint("cliente", __name__, url_prefix="/cliente")
 
@@ -14,7 +13,6 @@ FORMAS_PAGAMENTO = ["Pix", "Cartão", "Boleto"]
 
 
 def _normalizar(texto):
-    """Compara 'São Paulo' com 'sao paulo' (sem acento e sem caixa)."""
     texto = unicodedata.normalize("NFD", texto or "")
     return "".join(c for c in texto if unicodedata.category(c) != "Mn").casefold().strip()
 
@@ -24,7 +22,6 @@ def _normalizar(texto):
 def voos():
     filtros = {k: (request.args.get(k) or "").strip() for k in ("origem", "destino", "data")}
     lista = repo.listar_voos_disponiveis(ator())
-    # sp_listar_voos não recebe filtros: aplicamos sobre o resultado da procedure.
     if filtros["origem"]:
         lista = [v for v in lista if _normalizar(filtros["origem"]) in _normalizar(v["local_embarque"])]
     if filtros["destino"]:
@@ -61,16 +58,19 @@ def reservar(id_voo):
                 return redirect(url_for("cliente.compra", codigo=codigo))
             except ErroNegocio as e:
                 flash(e.mensagem, "erro")
-                voo = repo.voo_detalhado(id_voo)   # ocupação pode ter mudado
+                voo = repo.voo_detalhado(id_voo)
     ocupados = repo.assentos_ocupados(id_voo)
     disponivel = voo["status_voo"] == "Programado" and voo["data_hora_partida"] > agora()
+    lotado = disponivel and voo["assentos_disponiveis"] <= 0
+    cliente = repo.dados_cliente(ator())
+    passageiro_eu = repo.obter_passageiro(cliente["cpf"]) if cliente else None
+    nascimento_eu = passageiro_eu["data_nascimento"].isoformat() if passageiro_eu else ""
     return render_template("cliente/reservar.html", voo=voo, ocupados=ocupados,
-                           disponivel=disponivel, passageiros=passageiros,
-                           formas=FORMAS_PAGAMENTO, cliente=repo.dados_cliente(ator()))
+                           disponivel=disponivel, lotado=lotado, passageiros=passageiros,
+                           formas=FORMAS_PAGAMENTO, cliente=cliente, nascimento_eu=nascimento_eu)
 
 
 def _validar_reserva(passageiros, forma):
-    """Checagem amigável antes de chamar o banco; a palavra final é de sp_criar_compra."""
     if not passageiros:
         return "Escolha pelo menos um assento."
     if forma not in FORMAS_PAGAMENTO:
@@ -79,6 +79,8 @@ def _validar_reserva(passageiros, forma):
         rotulo = f"Assento {p['numero_assento']}"
         if len(p["cpf"]) != 11:
             return f"{rotulo}: CPF deve ter 11 dígitos."
+        if not cpf_valido(p["cpf"]):
+            return f"{rotulo}: CPF inválido."
         if not p["nome"]:
             return f"{rotulo}: informe o nome do passageiro."
         try:
@@ -100,7 +102,7 @@ def compras():
 def compra(codigo):
     try:
         dados, bilhetes = repo.detalhar_compra(ator(), codigo)
-    except ErroNegocio as e:            # inexistente ou de outro cliente (RN25)
+    except ErroNegocio as e:
         flash(e.mensagem, "erro")
         return redirect(url_for("cliente.compras"))
     voo = dados["voo"]

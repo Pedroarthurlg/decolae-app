@@ -1,19 +1,10 @@
-"""Acesso ao MySQL.
-
-- Uma conexão por requisição (guardada em flask.g) e fechada ao final.
-- autocommit ligado: as procedures de escrita abrem e fecham a própria transação
-  (o 03_procedures.sql exige que sejam chamadas fora de uma transação da aplicação).
-- Parâmetros OUT/INOUT são passados por variáveis de sessão (@_nome), lidas logo
-  depois do CALL na mesma conexão.
-- Erros do MySQL viram ErroNegocio com mensagem legível para a tela.
-"""
 import re
+import time
 from dataclasses import dataclass, field
 
 import pymysql
 from flask import current_app, g
 
-# Somente as 16 rotinas públicas podem ser chamadas pela aplicação.
 PROCEDURES_PUBLICAS = {
     "sp_cadastrar_cliente", "sp_salvar_funcionario", "sp_salvar_trajeto",
     "sp_salvar_aeronave", "sp_salvar_tripulacao", "sp_salvar_voo",
@@ -23,7 +14,6 @@ PROCEDURES_PUBLICAS = {
     "sp_detalhar_compra",
 }
 
-# Mesmas configurações de sessão usadas nos scripts SQL do projeto.
 INIT_SESSAO = (
     "SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_cs, "
     "time_zone = '-03:00', "
@@ -33,8 +23,6 @@ INIT_SESSAO = (
 
 
 class ErroNegocio(Exception):
-    """Erro que pode ser mostrado ao usuário."""
-
     def __init__(self, mensagem, codigo=None):
         super().__init__(mensagem)
         self.mensagem = mensagem
@@ -43,15 +31,14 @@ class ErroNegocio(Exception):
 
 @dataclass
 class Saida:
-    """Marca um parâmetro OUT (valor=None) ou INOUT (valor informado)."""
     nome: str
     valor: object = None
 
 
 @dataclass
 class Resultado:
-    conjuntos: list = field(default_factory=list)   # um item por SELECT devolvido
-    saidas: dict = field(default_factory=dict)      # valores OUT/INOUT
+    conjuntos: list = field(default_factory=list)
+    saidas: dict = field(default_factory=dict)
 
     @property
     def linhas(self):
@@ -82,7 +69,6 @@ def fechar_conexao(_exc=None):
         db.close()
 
 
-# ---------------------------------------------------------------- consultas
 def consultar(sql, args=None, con=None):
     try:
         with (con or conexao()).cursor() as cur:
@@ -97,41 +83,42 @@ def consultar_um(sql, args=None, con=None):
     return linhas[0] if linhas else None
 
 
-def chamar(procedure, *params, con=None):
-    """Executa CALL procedure(...). Use Saida('nome', valor) para OUT/INOUT."""
+def chamar(procedure, *params, con=None, tentativas=3):
     if procedure not in PROCEDURES_PUBLICAS:
         raise ValueError(f"Procedure não permitida: {procedure}")
     con = con or conexao()
-    marcadores, valores, saidas = [], [], []
-    try:
-        with con.cursor() as cur:
-            for p in params:
-                if isinstance(p, Saida):
-                    var = f"@_{p.nome}"
-                    cur.execute(f"SET {var} = %s", (p.valor,))
-                    marcadores.append(var)
-                    saidas.append((p.nome, var))
-                else:
-                    marcadores.append("%s")
-                    valores.append(p)
-            cur.execute(f"CALL {procedure}({', '.join(marcadores)})", valores)
-            resultado = Resultado()
-            # Uma procedure pode devolver vários SELECTs (ex.: sp_detalhar_compra);
-            # todos precisam ser consumidos antes do próximo comando na conexão.
-            while True:
-                if cur.description:
-                    resultado.conjuntos.append(list(cur.fetchall()))
-                if not cur.nextset():
-                    break
-            if saidas:
-                cur.execute("SELECT " + ", ".join(f"{v} AS `{n}`" for n, v in saidas))
-                resultado.saidas = cur.fetchone()
-            return resultado
-    except pymysql.MySQLError as e:
-        raise traduzir_erro(e) from e
+    for tentativa in range(tentativas):
+        marcadores, valores, saidas = [], [], []
+        try:
+            with con.cursor() as cur:
+                for p in params:
+                    if isinstance(p, Saida):
+                        var = f"@_{p.nome}"
+                        cur.execute(f"SET {var} = %s", (p.valor,))
+                        marcadores.append(var)
+                        saidas.append((p.nome, var))
+                    else:
+                        marcadores.append("%s")
+                        valores.append(p)
+                cur.execute(f"CALL {procedure}({', '.join(marcadores)})", valores)
+                resultado = Resultado()
+                while True:
+                    if cur.description:
+                        resultado.conjuntos.append(list(cur.fetchall()))
+                    if not cur.nextset():
+                        break
+                if saidas:
+                    cur.execute("SELECT " + ", ".join(f"{v} AS `{n}`" for n, v in saidas))
+                    resultado.saidas = cur.fetchone()
+                return resultado
+        except pymysql.MySQLError as e:
+            codigo = e.args[0] if e.args else None
+            if codigo in (1205, 1213) and tentativa + 1 < tentativas:
+                time.sleep(0.05 * (tentativa + 1))
+                continue
+            raise traduzir_erro(e) from e
 
 
-# ---------------------------------------------------------- tradução de erros
 MENSAGENS_CHECK = {
     "ck_usuario_1": "Tipo de usuário inválido.",
     "ck_usuario_2": "Informe o nome.",
@@ -170,13 +157,12 @@ MENSAGENS_DUPLICIDADE = {
 def traduzir_erro(e):
     codigo = e.args[0] if e.args else None
     texto = e.args[1] if len(e.args) > 1 else str(e)
-    if codigo == 1644:                       # SIGNAL SQLSTATE '45000' das procedures
+    if codigo == 1644:
         return ErroNegocio(texto, codigo)
-    if codigo == 3819:                       # CHECK violado
+    if codigo == 3819:
         m = re.search(r"'([^']+)'", texto)
         return ErroNegocio(MENSAGENS_CHECK.get(m.group(1) if m else "", "Valor inválido."), codigo)
-    if codigo == 1062:                       # UNIQUE / PK repetida
-        # No Windows (lower_case_table_names=1) o MySQL informa 'usuario.PRIMARY'.
+    if codigo == 1062:
         m = re.search(r"for key '([^']+)'", texto)
         chave = m.group(1).lower() if m else ""
         mensagens = {k.lower(): v for k, v in MENSAGENS_DUPLICIDADE.items()}

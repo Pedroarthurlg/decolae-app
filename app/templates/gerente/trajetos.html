@@ -7,13 +7,13 @@
   <a class="botao verde" href="{{ url_for('gerente.trajeto_form') }}">+ Novo trajeto</a></div>
 
 <div class="cartao tabela-wrap"><table>
-  <thead><tr><th>Trajeto</th><th>Partida</th><th>Chegada</th><th>Uso</th><th></th></tr></thead>
+  <thead><tr><th>Trajeto</th><th>Partida</th><th>Chegada</th><th class="esconde-cel">Uso</th><th></th></tr></thead>
   <tbody>{% for t in trajetos %}
     <tr>
       <td><b>{{ t.local_embarque }} → {{ t.local_chegada }}</b><div class="fraco">#{{ t.codigo_trajeto }}</div></td>
       <td>{{ t.horario_partida|hora }}</td>
-      <td>{{ t.horario_chegada|hora }}{% if t.horario_chegada < t.horario_partida %} <span class="fraco">(+1 dia)</span>{% endif %}</td>
-      <td>{{ uso(t.qtd_voos, 'voo', 'voos') }}</td>
+      <td>{{ t.horario_chegada|hora }}{% if t.horario_chegada <= t.horario_partida %} <span class="fraco">(+1 dia)</span>{% endif %}</td>
+      <td class="esconde-cel">{{ uso(t.qtd_voos, 'voo', 'voos') }}</td>
       <td class="acoes">
         {% if not t.qtd_voos %}<a class="botao claro pequeno" href="{{ url_for('gerente.trajeto_form', codigo=t.codigo_trajeto) }}">Editar</a>{% endif %}
         <a class="botao claro pequeno" href="{{ url_for('gerente.trajeto_form', duplicar=t.codigo_trajeto) }}">Duplicar</a>

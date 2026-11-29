@@ -19,7 +19,6 @@
 {% endmacro %}
 
 {% block corpo %}
-{# (rota, rótulo, ícone, prefixos de endpoint que deixam o item ativo) #}
 {% set menus = {
   'Cliente': [('cliente.voos', 'Buscar voos', '🔎', ['cliente.voos', 'cliente.reservar']),
               ('cliente.compras', 'Minhas compras', '🎫', ['cliente.compra'])],
@@ -43,7 +42,7 @@
     </nav>
     <div class="usuario">
       <div class="quem"><strong>{{ session.nome }}</strong><br><span class="perfil">{{ session.tipo }}</span></div>
-      <form method="post" action="{{ url_for('auth.sair') }}" style="margin-top:.6rem">{{ csrf() }}
+      <form method="post" action="{{ url_for('auth.sair') }}" class="form-sair">{{ csrf() }}
         <button class="botao claro pequeno">Sair</button></form>
     </div>
   </aside>
@@ -53,6 +52,15 @@
   </main>
 </div>
 {% endblock %}
+<script>
+document.addEventListener('submit', e => {
+  if (e.defaultPrevented) return;
+  const form = e.target;
+  if (form.method && form.method.toLowerCase() === 'post') {
+    form.querySelectorAll('button:not([type=button])').forEach(b => { b.disabled = true; });
+  }
+});
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

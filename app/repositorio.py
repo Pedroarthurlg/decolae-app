@@ -1,17 +1,24 @@
-"""Repositório: único lugar da aplicação que conhece SQL.
-
-Regra de ouro do projeto: toda ESCRITA passa por uma procedure pública
-(chamar(...)). Consultas diretas (consultar(...)) são apenas leituras de que
-as procedures não tratam: login, catálogos do gerente/administrador, mapa de
-assentos e relatórios.
-"""
 import json
 from collections import OrderedDict
 from datetime import timedelta
 
 from .db import Saida, chamar, consultar, consultar_um
 
-# =============================================================== autenticação
+FILTRO_VENDA = """status_voo = 'Programado'
+                  AND data_hora_partida > UTC_TIMESTAMP() - INTERVAL 3 HOUR
+                  AND assentos_disponiveis > 0"""
+
+SQL_RECEITA = """
+    SELECT c.id_voo,
+           SUM(CASE WHEN c.status_compra = 'Paga' THEN p.preco ELSE 0 END)        AS receita,
+           SUM(CASE WHEN c.status_compra = 'Reembolsada' THEN p.preco ELSE 0 END) AS reembolsado
+      FROM COMPRA c JOIN PASSAGEM p ON p.codigo_compra = c.codigo_compra
+     GROUP BY c.id_voo"""
+
+DESCANSO_MINIMO = timedelta(hours=36)
+JORNADA_MAXIMA = timedelta(hours=12)
+
+
 def buscar_usuario(email):
     return consultar_um(
         "SELECT email, nome, senha_hash, tipo_usuario FROM USUARIO WHERE email = %s", (email,))
@@ -25,12 +32,8 @@ def dados_cliente(email):
     return consultar_um("SELECT * FROM CLIENTE WHERE email_usuario = %s", (email,))
 
 
-# ================================================================== público
-# Leituras da landing page (sem login). Mesmo critério de sp_listar_voos:
-# voo programado, partida futura e pelo menos um assento livre.
-FILTRO_VENDA = """status_voo = 'Programado'
-                  AND data_hora_partida > UTC_TIMESTAMP() - INTERVAL 3 HOUR
-                  AND assentos_disponiveis > 0"""
+def obter_passageiro(cpf):
+    return consultar_um("SELECT * FROM PASSAGEIRO WHERE cpf = %s", (cpf,))
 
 
 def voos_em_destaque(limite=6):
@@ -51,7 +54,6 @@ def numeros_publicos():
                               FROM vw_voo_disponibilidade WHERE {FILTRO_VENDA}""")
 
 
-# ==================================================================== cliente
 def listar_voos_disponiveis(ator):
     return chamar("sp_listar_voos", ator).linhas
 
@@ -67,7 +69,6 @@ def assentos_ocupados(id_voo):
 
 
 def criar_compra(ator, id_voo, forma_pagamento, itens):
-    """itens: lista de dicts com cpf, nome, data_nascimento (AAAA-MM-DD) e numero_assento."""
     r = chamar("sp_criar_compra", ator, id_voo, forma_pagamento,
                json.dumps(itens, ensure_ascii=False), Saida("codigo"))
     return r.saidas["codigo"]
@@ -106,7 +107,6 @@ def cancelar_compra(ator, codigo):
     chamar("sp_cancelar_compra", ator, codigo)
 
 
-# ==================================================================== gerente
 def resumo_gerente():
     return consultar_um("""
         SELECT (SELECT COUNT(*) FROM TRAJETO)     AS trajetos,
@@ -127,8 +127,11 @@ def obter_trajeto(codigo):
     return consultar_um("SELECT * FROM TRAJETO WHERE codigo_trajeto = %s", (codigo,))
 
 
+def trajeto_em_uso(codigo):
+    return bool(consultar_um("SELECT 1 FROM VOO WHERE codigo_trajeto = %s LIMIT 1", (codigo,)))
+
+
 def salvar_trajeto(ator, codigo, origem, destino, partida, chegada):
-    """codigo=None cria; devolve o código gravado."""
     r = chamar("sp_salvar_trajeto", ator, Saida("id", codigo), origem, destino, partida, chegada)
     return r.saidas["id"]
 
@@ -142,6 +145,11 @@ def listar_aeronaves():
 
 def obter_aeronave(identificacao):
     return consultar_um("SELECT * FROM AERONAVE WHERE identificacao = %s", (identificacao,))
+
+
+def aeronave_em_uso(identificacao):
+    return bool(consultar_um(
+        "SELECT 1 FROM VOO WHERE identificacao_aeronave = %s LIMIT 1", (identificacao,)))
 
 
 def salvar_aeronave(ator, identificacao, modelo, assentos):
@@ -160,7 +168,6 @@ def obter_funcionario(cpf):
 
 
 def contas_internas_disponiveis(cpf_atual=None):
-    """Contas Gerente/Administrador ainda sem funcionário (RN15)."""
     return consultar("""
         SELECT u.email, u.nome, u.tipo_usuario FROM USUARIO u
          WHERE u.tipo_usuario IN ('Gerente', 'Administrador')
@@ -190,14 +197,23 @@ def listar_tripulacoes():
 
 
 def obter_tripulacao(id_tripulacao):
-    for t in listar_tripulacoes():
-        if t["id_tripulacao"] == id_tripulacao:
-            return t
-    return None
+    equipe = consultar_um("""
+        SELECT t.id_tripulacao, COUNT(v.id_voo) AS qtd_voos
+          FROM TRIPULACAO t LEFT JOIN VOO v ON v.id_tripulacao = t.id_tripulacao
+         WHERE t.id_tripulacao = %s
+         GROUP BY t.id_tripulacao""", (id_tripulacao,))
+    if not equipe:
+        return None
+    equipe["membros"] = consultar("""
+        SELECT tf.id_tripulacao, tf.funcao_na_tripulacao, f.cpf, f.nome, f.cargo
+          FROM TRIPULACAO_FUNCIONARIO tf JOIN FUNCIONARIO f ON f.cpf = tf.cpf_funcionario
+         WHERE tf.id_tripulacao = %s
+         ORDER BY FIELD(tf.funcao_na_tripulacao, 'Piloto', 'Copiloto', 'Comissário'), f.nome""",
+        (id_tripulacao,))
+    return equipe
 
 
 def salvar_tripulacao(ator, id_tripulacao, membros):
-    """membros: lista de dicts {cpf, funcao}. Devolve o id gravado."""
     r = chamar("sp_salvar_tripulacao", ator, Saida("id", id_tripulacao),
                json.dumps(membros, ensure_ascii=False))
     return r.saidas["id"]
@@ -205,15 +221,6 @@ def salvar_tripulacao(ator, id_tripulacao, membros):
 
 def excluir_recurso(ator, tipo, identificador):
     chamar("sp_excluir_recurso", ator, tipo, str(identificador))
-
-
-# ============================================================== administrador
-SQL_RECEITA = """
-    SELECT c.id_voo,
-           SUM(CASE WHEN c.status_compra = 'Paga' THEN p.preco ELSE 0 END)        AS receita,
-           SUM(CASE WHEN c.status_compra = 'Reembolsada' THEN p.preco ELSE 0 END) AS reembolsado
-      FROM COMPRA c JOIN PASSAGEM p ON p.codigo_compra = c.codigo_compra
-     GROUP BY c.id_voo"""
 
 
 def listar_voos_admin(status=None):
@@ -235,7 +242,6 @@ def obter_voo(id_voo):
 
 
 def tripulacoes_completas():
-    """Somente equipes com pelo menos 4 integrantes aparecem como opção de voo."""
     return [t for t in listar_tripulacoes() if len(t["membros"]) >= 4]
 
 
@@ -258,22 +264,12 @@ def expirar_reservas(ator):
 
 
 def reservas_vencidas_pendentes():
-    """Compras ainda gravadas como Pendente mas já vencidas pela view."""
     return consultar_um("""
         SELECT COUNT(*) AS qtd FROM vw_compra
          WHERE status_compra = 'Pendente' AND status_compra_efetivo = 'Cancelada'""")["qtd"]
 
 
-DESCANSO_MINIMO = timedelta(hours=36)   # RN09
-JORNADA_MAXIMA = timedelta(hours=12)
-
-
 def escalas():
-    """Agenda de cada funcionário e suas jornadas (RN08/RN09), só para exibição.
-
-    Quem impede uma escala inválida é _validar_escala no banco; aqui apenas
-    agrupamos os voos não cancelados do mesmo jeito para o administrador ver.
-    """
     linhas = consultar("""
         SELECT f.cpf, f.nome, f.cargo, tf.funcao_na_tripulacao, tf.id_tripulacao,
                v.id_voo, v.data_hora_partida, v.data_hora_chegada, v.status_voo,
@@ -302,7 +298,6 @@ def escalas():
 
 
 def relatorio_receita():
-    """RN16: o total preserva o preço original; a receita considera o estado."""
     por_estado = consultar("""
         SELECT c.status_compra, COUNT(DISTINCT c.codigo_compra) AS compras,
                COUNT(p.codigo_bilhete) AS bilhetes, COALESCE(SUM(p.preco), 0) AS valor

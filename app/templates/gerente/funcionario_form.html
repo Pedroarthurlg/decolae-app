@@ -2,7 +2,7 @@
 {% block titulo %}{{ 'Editar' if cpf else 'Novo' }} funcionário{% endblock %}
 {% block conteudo %}
 <a href="{{ url_for('gerente.funcionarios') }}" class="fraco">← Funcionários</a>
-<h1>{{ dados.nome if cpf else 'Novo funcionário' }}</h1>
+<h1>{{ dados.nome or 'Editar funcionário' if cpf else 'Novo funcionário' }}</h1>
 <p class="sub">Cargo Piloto pode atuar como piloto ou copiloto; Copiloto, como copiloto; Comissário, como comissário (RN06).</p>
 <form method="post" class="cartao" style="max-width:720px">{{ csrf() }}
   <div class="grade grade-2">

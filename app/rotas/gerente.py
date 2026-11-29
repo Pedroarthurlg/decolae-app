@@ -1,15 +1,13 @@
-"""Área do gerente: trajetos, aeronaves, funcionários e tripulações."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .. import repositorio as repo
 from ..db import ErroNegocio
-from ..util import ator, decimal_br, exige_perfil, somente_digitos, texto
+from ..util import ator, cpf_valido, decimal_br, exige_perfil, somente_digitos, texto
 
 bp = Blueprint("gerente", __name__, url_prefix="/gerente")
 
 CARGOS = ["Piloto", "Copiloto", "Comissário"]
 
-# tipo usado na URL -> (literal de sp_excluir_recurso, rota da listagem, nome exibido)
 RECURSOS = {
     "trajetos": ("Trajeto", "gerente.trajetos", "Trajeto"),
     "aeronaves": ("Aeronave", "gerente.aeronaves", "Aeronave"),
@@ -39,7 +37,6 @@ def excluir(tipo, identificador):
     return redirect(url_for(rota))
 
 
-# ------------------------------------------------------------------ trajetos
 @bp.route("/trajetos")
 @exige_perfil("Gerente")
 def trajetos():
@@ -62,6 +59,8 @@ def trajeto_form(codigo=None):
                  "horario_partida": texto("partida"), "horario_chegada": texto("chegada")}
         if not all(dados.values()):
             flash("Preencha origem, destino e horários.", "erro")
+        elif dados["local_embarque"].casefold() == dados["local_chegada"].casefold():
+            flash("Origem e destino devem ser diferentes.", "erro")
         else:
             try:
                 novo = repo.salvar_trajeto(ator(), codigo, dados["local_embarque"], dados["local_chegada"],
@@ -70,12 +69,10 @@ def trajeto_form(codigo=None):
                 return redirect(url_for("gerente.trajetos"))
             except ErroNegocio as e:
                 flash(e.mensagem, "erro")
-    em_uso = bool(codigo) and any(t["codigo_trajeto"] == codigo and t["qtd_voos"]
-                                  for t in repo.listar_trajetos())
+    em_uso = bool(codigo) and repo.trajeto_em_uso(codigo)
     return render_template("gerente/trajeto_form.html", codigo=codigo, dados=dados, em_uso=em_uso)
 
 
-# ----------------------------------------------------------------- aeronaves
 @bp.route("/aeronaves")
 @exige_perfil("Gerente")
 def aeronaves():
@@ -93,8 +90,10 @@ def aeronave_form(identificacao=None):
     if request.method == "POST":
         dados = {"identificacao": identificacao or (texto("identificacao") or "").upper(),
                  "modelo": texto("modelo"), "numero_assentos": request.form.get("assentos", type=int)}
-        if not dados["identificacao"] or not dados["modelo"] or not dados["numero_assentos"]:
+        if not dados["identificacao"] or not dados["modelo"] or dados["numero_assentos"] is None:
             flash("Preencha identificação, modelo e número de assentos.", "erro")
+        elif dados["numero_assentos"] <= 0:
+            flash("O número de assentos deve ser maior que zero.", "erro")
         elif not identificacao and repo.obter_aeronave(dados["identificacao"]):
             flash("Já existe uma aeronave com esta identificação.", "erro")
         else:
@@ -104,13 +103,11 @@ def aeronave_form(identificacao=None):
                 return redirect(url_for("gerente.aeronaves"))
             except ErroNegocio as e:
                 flash(e.mensagem, "erro")
-    em_uso = bool(identificacao) and any(a["identificacao"] == identificacao and a["qtd_voos"]
-                                         for a in repo.listar_aeronaves())
+    em_uso = bool(identificacao) and repo.aeronave_em_uso(identificacao)
     return render_template("gerente/aeronave_form.html", identificacao=identificacao,
                            dados=dados, em_uso=em_uso)
 
 
-# -------------------------------------------------------------- funcionários
 @bp.route("/funcionarios")
 @exige_perfil("Gerente")
 def funcionarios():
@@ -131,8 +128,12 @@ def funcionario_form(cpf=None):
                  "email_usuario": texto("email")}
         if len(dados["cpf"]) != 11:
             flash("O CPF deve ter 11 dígitos.", "erro")
+        elif not cpf and not cpf_valido(dados["cpf"]):
+            flash("CPF inválido.", "erro")
         elif not dados["nome"] or dados["cargo"] not in CARGOS or dados["salario"] is None:
             flash("Preencha nome, cargo e salário válidos.", "erro")
+        elif dados["salario"] < 0:
+            flash("O salário não pode ser negativo.", "erro")
         elif not cpf and repo.obter_funcionario(dados["cpf"]):
             flash("Já existe um funcionário com este CPF.", "erro")
         else:
@@ -147,7 +148,6 @@ def funcionario_form(cpf=None):
                            contas=repo.contas_internas_disponiveis(cpf))
 
 
-# --------------------------------------------------------------- tripulações
 @bp.route("/tripulacoes")
 @exige_perfil("Gerente")
 def tripulacoes():
@@ -163,8 +163,6 @@ def tripulacao_form(id_tripulacao=None):
         abort(404)
     base = atual or (repo.obter_tripulacao(request.args.get("duplicar", type=int))
                      if request.args.get("duplicar") else None)
-    # A função vem da vaga escolhida no formulário (piloto, copiloto ou comissário),
-    # e cada vaga só oferece cargos compatíveis (RN06); o banco confere de novo.
     escolha = {"piloto": None, "copiloto": None, "comissarios": []}
     for m in (base["membros"] if base else []):
         if m["funcao_na_tripulacao"] == "Piloto":
@@ -197,7 +195,6 @@ def tripulacao_form(id_tripulacao=None):
 
 
 def _validar_equipe(escolha):
-    """Mensagens amigáveis antes do banco; _validar_composicao continua sendo a regra (RN05/RN06)."""
     if not escolha["piloto"] or not escolha["copiloto"]:
         return "Escolha o piloto e o copiloto."
     if escolha["piloto"] == escolha["copiloto"]:

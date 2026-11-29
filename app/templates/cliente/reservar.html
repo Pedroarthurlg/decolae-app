@@ -8,7 +8,9 @@
 </div></div>
 
 {% if not disponivel %}
-  <div class="alerta">Este voo não está mais disponível para venda (RN31).</div>
+  <div class="alerta">Este voo não está mais disponível para venda.</div>
+{% elif lotado %}
+  <div class="alerta">Este voo está lotado no momento.</div>
 {% endif %}
 
 <form method="post" id="form-reserva">{{ csrf() }}
@@ -29,7 +31,7 @@
 
   <div class="cartao resumo">
     <h2>Passageiros</h2>
-    <div id="passageiros"><p class="fraco" id="vazio">Selecione um assento no mapa.</p></div>
+    <div id="passageiros"><p class="fraco" id="vazio">{{ 'Todos os assentos estão ocupados.' if lotado else 'Selecione um assento no mapa.' }}</p></div>
     <div class="campo"><label for="forma">Forma de pagamento</label>
       <select id="forma" name="forma" required>
         <option value="">Selecione…</option>
@@ -62,7 +64,11 @@
 <script>
 (() => {
   const preco = {{ voo.preco_base|float }};
-  const eu = {nome: {{ session.nome|tojson }}, cpf: {{ (cliente.cpf if cliente else '')|tojson }}};
+  const eu = {
+    nome: {{ session.nome|tojson }},
+    cpf: {{ (cliente.cpf if cliente else '')|tojson }},
+    nasc: {{ nascimento_eu|tojson }}
+  };
   const anteriores = {{ passageiros|tojson }};
   const lista = document.getElementById('passageiros');
   const modelo = document.getElementById('modelo-passageiro');
@@ -87,9 +93,10 @@
     bloco.querySelector('.cpf').value = dados.cpf || '';
     bloco.querySelector('.nasc').value = dados.data_nascimento || '';
     bloco.querySelector('.eu').onclick = () => {
-      bloco.querySelector('.nome').value = eu.nome; bloco.querySelector('.cpf').value = eu.cpf;
+      bloco.querySelector('.nome').value = eu.nome;
+      bloco.querySelector('.cpf').value = eu.cpf;
+      if (eu.nasc && !bloco.querySelector('.nasc').value) bloco.querySelector('.nasc').value = eu.nasc;
     };
-    // mantém os blocos na ordem dos assentos
     const depois = [...lista.querySelectorAll('.passageiro')].find(b => +b.dataset.n > n);
     lista.insertBefore(bloco, depois || null);
     atualizar();
@@ -102,7 +109,6 @@
     else { lista.querySelector(`.passageiro[data-n="${n}"]`)?.remove(); atualizar(); }
   }));
 
-  // Após um erro, restaura os passageiros que ainda podem ser escolhidos.
   for (const p of anteriores) {
     const btn = document.querySelector(`.assento[data-n="${p.numero_assento}"]`);
     if (btn && !btn.disabled) { btn.classList.add('sel'); adicionar(p.numero_assento, p); }

@@ -1,4 +1,3 @@
-"""Área do administrador: voos, escalas e relatórios."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .. import repositorio as repo
@@ -40,9 +39,10 @@ def voo_form(id_voo=None):
         }
         if any(v is None for v in dados.values()):
             flash("Preencha trajeto, aeronave, tripulação, horários e preço.", "erro")
+        elif dados["preco_base"] < 0:
+            flash("O preço não pode ser negativo.", "erro")
         else:
             try:
-                # sp_salvar_voo revalida escala (RN03, RN05–RN09) e ocupação (RN11, RN23).
                 novo = repo.salvar_voo(ator(), id_voo, dados["codigo_trajeto"],
                                        dados["identificacao_aeronave"], dados["id_tripulacao"],
                                        dados["data_hora_partida"], dados["data_hora_chegada"],

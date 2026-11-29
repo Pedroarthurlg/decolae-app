@@ -1,4 +1,3 @@
-"""Decolaê — camada de aplicação (Flask)."""
 import secrets
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
@@ -22,7 +21,6 @@ def create_app(config=None):
     app.teardown_appcontext(fechar_conexao)
     registrar_filtros(app)
 
-    # Proteção simples contra CSRF: todo formulário POST leva o token da sessão.
     @app.context_processor
     def token_csrf():
         if "csrf" not in session:
@@ -32,12 +30,11 @@ def create_app(config=None):
     @app.before_request
     def verificar_csrf():
         if request.method == "POST" and not app.config.get("TESTING_SEM_CSRF"):
-            enviado = request.form.get("csrf")
-            if not enviado or enviado != session.get("csrf"):
+            enviado = request.form.get("csrf") or ""
+            esperado = session.get("csrf") or ""
+            if not enviado or not esperado or not secrets.compare_digest(enviado, esperado):
                 abort(400, "Formulário expirado; recarregue a página.")
 
-    # Sessão "órfã": o cookie guarda um e-mail que não existe mais no banco (por exemplo,
-    # depois de recriar o banco) ou cujo perfil mudou. Encerra a sessão em vez de dar erro.
     @app.before_request
     def validar_sessao():
         if request.endpoint == "static" or not session.get("email"):
@@ -47,9 +44,14 @@ def create_app(config=None):
             session.clear()
             flash("Sua sessão expirou. Entre novamente.", "aviso")
             return redirect(url_for("auth.login"))
+        if usuario["tipo_usuario"] == "Cliente":
+            cliente = repo.dados_cliente(usuario["email"])
+            if not cliente or cliente["status_cliente"] != "Ativo":
+                session.clear()
+                flash("Sua conta não está ativa.", "erro")
+                return redirect(url_for("auth.login"))
         return None
 
-    # Rede de segurança: uma recusa do banco não tratada na rota vira página de erro, não 500.
     @app.errorhandler(ErroNegocio)
     def recusa_do_banco(e):
         return render_template("erro.html", titulo="Operação não permitida", mensagem=e.mensagem), 409

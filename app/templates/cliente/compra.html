@@ -27,7 +27,7 @@
       <form method="post" action="{{ url_for('cliente.confirmar', codigo=compra.codigo_compra) }}">{{ csrf() }}
         <button class="botao verde largo">Confirmar pagamento ({{ compra.forma_de_pagamento }})</button></form>
     {% elif compra.status_compra == 'Pendente' %}
-      <div class="alerta" style="margin-top:1rem">O prazo de pagamento terminou e os assentos foram liberados (RN22).</div>
+      <div class="alerta" style="margin-top:1rem">O prazo de pagamento terminou e os assentos foram liberados.</div>
     {% elif compra.status_compra == 'Reembolsada' %}
       <div class="alerta" style="margin-top:1rem">Reembolso integral de {{ compra.valor_total|moeda }} registrado.</div>
     {% endif %}
@@ -61,11 +61,20 @@
 (() => {
   const el = document.getElementById('prazo');
   if (!el) return;
-  let s = +el.dataset.segundos;
+  const inicial = +el.dataset.segundos;
+  if (inicial <= 0) {
+    el.textContent = '00:00';
+    return;
+  }
+  const fim = Date.now() + inicial * 1000;
   const tic = () => {
-    if (s <= 0) { el.textContent = '00:00'; setTimeout(() => location.reload(), 800); return; }
+    const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
     el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    s--; setTimeout(tic, 1000);
+    if (s <= 0) {
+      setTimeout(() => location.reload(), 1500);
+      return;
+    }
+    setTimeout(tic, 500);
   };
   tic();
 })();

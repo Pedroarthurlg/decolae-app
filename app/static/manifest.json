@@ -5,5 +5,13 @@
   "display": "standalone",
   "background_color": "#10283a",
   "theme_color": "#10283a",
-  "lang": "pt-BR"
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
