@@ -1,19 +1,3 @@
--- DECOLAÊ — ARQUIVO 1/3: TABELAS E ÍNDICES
--- Cria o banco, 11 tabelas, suas restrições e 4 índices adicionais.
--- Ordem de execução: 01_tabelas.sql -> 02_views.sql -> 03_procedures.sql.
--- Versão comentada; os comandos de criação foram preservados.
-
--- PK identifica registros; FK liga tabelas; UNIQUE impede repetição da chave;
--- CHECK exige condições sobre os valores; NOT NULL exige preenchimento.
--- As PKs e as restrições UNIQUE também possuem índices. O InnoDB pode criar
--- índices de apoio para FKs quando ainda não existir um índice adequado.
--- Os quatro CREATE INDEX abaixo são índices adicionais escolhidos no projeto.
--- Decolaê — MySQL 8.4 / InnoDB
--- Execute em uma conexão administrativa, com interrupção no primeiro erro.
--- A instalação cria um banco NOVO chamado decolae. Não há DROP DATABASE.
--- Datas de negócio: referência fixa UTC-03:00, conforme o projeto.
--- Configura a comunicação desta conexão para utf8mb4 e a collation informada.
--- Isso é distinto do padrão de armazenamento definido em CREATE DATABASE.
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_cs;
 -- Define explicitamente os modos SQL desta sessão, substituindo os anteriores.
 -- STRICT_TRANS_TABLES torna mais rigoroso o tratamento de dados inválidos nas
