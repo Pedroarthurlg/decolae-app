@@ -1,43 +1,13 @@
--- DECOLAÊ — ARQUIVO 1/3: TABELAS E ÍNDICES
--- Cria o banco, 11 tabelas, suas restrições e 4 índices adicionais.
--- Ordem de execução: 01_tabelas.sql -> 02_views.sql -> 03_procedures.sql.
--- Versão comentada; os comandos de criação foram preservados.
-
--- PK identifica registros; FK liga tabelas; UNIQUE impede repetição da chave;
--- CHECK exige condições sobre os valores; NOT NULL exige preenchimento.
--- As PKs e as restrições UNIQUE também possuem índices. O InnoDB pode criar
--- índices de apoio para FKs quando ainda não existir um índice adequado.
--- Os quatro CREATE INDEX abaixo são índices adicionais escolhidos no projeto.
--- Decolaê — MySQL 8.4 / InnoDB
--- Execute em uma conexão administrativa, com interrupção no primeiro erro.
--- A instalação cria um banco NOVO chamado decolae. Não há DROP DATABASE.
--- Datas de negócio: referência fixa UTC-03:00, conforme o projeto.
--- Configura a comunicação desta conexão para utf8mb4 e a collation informada.
--- Isso é distinto do padrão de armazenamento definido em CREATE DATABASE.
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_cs;
--- Define explicitamente os modos SQL desta sessão, substituindo os anteriores.
--- STRICT_TRANS_TABLES torna mais rigoroso o tratamento de dados inválidos nas
--- tabelas transacionais; os demais modos tratam datas zero, divisão por zero
--- e substituição de engine. O conjunto é o mesmo do script original.
+
 SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
--- Define UTC-03:00 para a sessão. Nas regras temporais abaixo, o instante
--- atual é calculado explicitamente por UTC_TIMESTAMP() - INTERVAL 3 HOUR.
--- Esse cálculo explícito não depende do fuso configurado na conexão.
+
 SET SESSION time_zone = '-03:00';
--- Cria o banco com texto Unicode e comparação sensível a acentos e a maiúsculas.
--- Esses padrões são herdados quando a tabela ou coluna não define outros.
--- A criação é para um banco novo: o script não apaga nem recria banco existente.
+
 CREATE DATABASE decolae CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
--- Seleciona o banco no qual os objetos seguintes serão criados.
+
 USE decolae;
 
--- ======================================================================
--- TABLE: USUARIO
--- Armazena as contas e seus perfis: Cliente, Gerente ou Administrador.
--- O e-mail é a PK e usa comparação sem distinguir maiúsculas/minúsculas e
--- acentos. A senha deve chegar como hash; a tabela não calcula esse hash.
--- Os CHECKs validam perfil, nome, tamanho mínimo do hash e formato básico do e-mail.
--- ======================================================================
 CREATE TABLE USUARIO (
   email VARCHAR(254) COLLATE utf8mb4_0900_ai_ci NOT NULL,
   nome VARCHAR(120) NOT NULL,
